@@ -1,0 +1,205 @@
+{
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const css = name => { const p = el('span'); p.style.color = `var(${name})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+const KEY = 'park-once';
+const normal = () => Object.fromEntries(PARTS.map(p => [p[0], 2]));
+const S = { kind: 'parking', levels: normal(), free: false, savedOnly: false, saved: [] };
+try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(S, o, { levels: { ...normal(), ...o.levels } }); } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+let city, map, pins, route, dots, open = null, at = 0;
+const reduce = (legs) => { // stretches under 0.15 mi are grouped, so the ride reads as a few steps
+  const o = []; for (const [n, m, st] of legs) { const last = o.at(-1); if (m < .15) { if (last?.short) { last.m += m; last.st = Math.max(last.st, st); } else o.push({ n: 'Short connections', m, st, short: true }); } else o.push({ n, m, st }); } return o.filter(x => !(x.short && x.m < .05)); };
+const PLAIN = /^(Alley or lot|Sidewalk|Path|Bike path|Unnamed street)$/;
+const minutes = s => Math.max(1, Math.round(s.miles / 9.5 * 60));
+const headline = s => { const n = s.name.replace(/,.*/, ''), near = n.match(/^(?:Lot|Garage) (on|near) (.+)/), park = n.match(/^(.*(?:Park|Bottoms|Center)) lot$/);
+  return s.kind === 'camp' ? 'Stay at ' + n : near ? `Park ${near[1]} ${near[2]}` : park ? 'Park at ' + park[1] : / lot$/.test(n) ? `Park at the ${n}` : 'Park at ' + n; };
+function blurb(s) {
+  const long = (s.legs || []).filter(l => !PLAIN.test(l[0])).sort((a, b) => b[1] - a[1]).slice(0, 2).map(l => l[0]);
+  const cost = { Free: 'Free parking. ', Paid: 'Paid parking. ', 'Paid, high-price area': 'Paid parking in a high-price area. ', 'Probably free': 'Probably free. ', 'Probably paid': 'Probably paid. ' }[feeOf(s)] || '';
+  const hard = s.kind === 'camp' && scoreSpot(s, S.levels, city.weights) < 50 ? ' The ride is long or stressful, so it scores low.' : '';
+  return cost + (s.max_stay_h ? `You can only park for ${s.max_stay_h} hours. ` : '') + `It's ${s.miles} miles to downtown` + (long.length ? `, mainly on ${long.join(' and ')}.` : '.') + hard;
+}
+function drawHome() {
+  const r = ranked(), camp = S.kind === 'camp', n = r.length; at = n ? at % n : 0; const s = r[at]?.s;
+  $('art').innerHTML = ART.nashville[S.kind]; $('swap').textContent = camp ? 'I have a car' : 'I have an RV'; $('cityname').textContent = city.city;
+  $('ptitle').textContent = s ? headline(s) : 'Nothing matches'; $('pblurb').textContent = s ? blurb(s) : 'Your filters leave no spots. Open the full list to change them.';
+  $('pfacts').replaceChildren(...(s ? [[minutes(s) + ' min', 'by bike'], [(s.low_stress_pct ?? '–') + '%', 'calm riding'], [(s.climb_ft ?? '–') + ' ft', 'of climb']] : []).map(([a, b]) => { const d = el('div'); d.append(el('b', '', a), el('span', '', b)); return d; }));
+  $('psee').hidden = $('pnext').hidden = !s; if (s) $('psee').href = '#' + hashOf(s);
+  $('pall').textContent = `Compare all ${city.spots.filter(x => x.kind === S.kind).length} ${camp ? 'campgrounds' : 'spots'}`;
+  $('pnote').textContent = city.placeholder ? 'Test version. Scores are placeholders.' : 'Nashville scores, still being tuned.';
+  return s;
+}
+const feeOf = s => { const n = s.fee_note; return n && n !== 'Unknown' ? n : { free: 'Free', paid: 'Paid' }[s.fee] || 'Cost unknown'; };
+const limitOf = s => s.max_stay_h ? `${s.max_stay_h}-hour limit` : '';
+const isFree = s => /^(probably )?free/i.test(feeOf(s));
+const feeLong = s => { const f = feeOf(s); return /^probably/i.test(f) ? f + '. That is our guess, not a map fact.' : f === 'Fee' ? 'There is a fee. Check the campground for the price.' : f === 'Cost unknown' ? 'Not in the map data.' : f + ', according to the map.'; };
+const hashOf = s => 'spot-' + s.id.replace(/[^a-z0-9]+/gi, '-');
+const miles = pts => { let t = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; t += Math.hypot((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180) * 69.17, (b[1] - a[1]) * 69); } return t; };
+// Ride pieces from the spot to downtown: share of length and calm or busy.
+const pieces = s => { const r = (s.route || []).map(x => ({ L: miles(x.p), look: x.walk ? 'walk' : x.s > 2 ? 'busy' : 'calm' })); const t = r.reduce((a, x) => a + x.L, 0) || 1; return r.map(x => ({ pct: x.L / t * 100, look: x.look })); };
+const ranked = () => city.spots.filter(s => s.kind === S.kind && (!S.free || isFree(s)) && (!S.savedOnly || S.saved.includes(s.id)))
+  .map(s => ({ s, n: scoreSpot(s, S.levels, city.weights) })).sort((a, b) => (b.n ?? -1) - (a.n ?? -1));
+
+function segs(s, reverse) {
+  const box = el('span'); const p = pieces(s); if (reverse) p.reverse();
+  for (const x of p) { const i = el('i', x.look); i.style.width = x.pct + '%'; box.append(i); }
+  return box;
+}
+function row(s, n, scale) {
+  const b = el('button', 'row'); b.type = 'button';
+  const t = el('span', 'top'); t.append(el('b', '', n ?? '–'), el('strong', '', s.name), el('small', '', [feeOf(s).replace(/,.*/, ''), limitOf(s)].filter(Boolean).join(', ')));
+  b.append(t);
+  if (scale) { const st = el('span', 'strip'), w = Math.min(100, s.miles / scale * 100); const sg = segs(s, true); sg.style.width = w + '%'; const em = el('em'); em.style.left = `min(${w}%, 100% - 11px)`; st.append(sg, em); b.append(st); }
+  b.setAttribute('aria-label', `${s.name}, score ${n ?? 'unknown'}, ${s.miles} miles, ${feeOf(s)}`);
+  b.onclick = () => { location.hash = hashOf(s); };
+  return b;
+}
+function drawList() {
+  const r = ranked(), camp = S.kind === 'camp';
+  $('title').textContent = `How each ${camp ? 'campground' : 'lot'} rides into ${city.city}`;
+  $('tab-parking').setAttribute('aria-pressed', !camp); $('tab-camp').setAttribute('aria-pressed', camp);
+  const max = Math.max(1, ...r.map(x => x.s.miles)), step = max > 12 ? 5 : max > 5 ? 2 : 1, scale = Math.ceil(max / step) * step;
+  $('axis').replaceChildren(); $('axis').hidden = !r.length;
+  for (let m = 0; m <= scale; m += step) { if (m && m / scale < .3) continue; const t = el('span', '', m ? m + ' mi' : 'Downtown'); t.style.left = m / scale * 100 + '%'; $('axis').append(t); }
+  $('list').replaceChildren(...r.map(x => { const li = el('li'); li.append(row(x.s, x.n, scale)); return li; }));
+  if (!r.length) $('list').append(el('li', 'msg', S.savedOnly ? 'No saved spots here yet. Open a spot and save it.' : 'No spots match. Turn off the free filter to see more.'));
+  drawPins(r);
+}
+function drawPins(r) {
+  if (!map) return; pins.clearLayers();
+  const show = open && !r.some(x => x.s === open) ? [...r, { s: open, n: scoreSpot(open, S.levels, city.weights) }] : r;
+  show.forEach((x, i) => {
+    const on = x.s === open, z = on ? 40 : 34;
+    const h = el('div', 'pin' + (on ? ' on' : ''), x.n ?? '–'); h.style.width = h.style.height = z + 'px';
+    L.marker([x.s.lat, x.s.lon], { icon: L.divIcon({ html: h, className: '', iconSize: [z, z] }), zIndexOffset: on ? 9999 : 500 - i, alt: x.s.name, title: x.s.name, keyboard: true })
+      .on('click', () => { if (matchMedia('(min-width:900px)').matches || document.body.dataset.view === 'spot') location.hash = hashOf(x.s); else { drawRoute(x.s); $('peek').hidden = false; $('peek').replaceChildren(row(x.s, x.n)); } }).addTo(pins);
+  });
+}
+function drawRoute(s) {
+  if (!map) return; route.clearLayers(); dots.clearLayers(); if (!s) return;
+  const ll = p => p.map(q => [q[1], q[0]]), rt = s.route || [];
+  if (rt.length) L.polyline(rt.map(x => ll(x.p)), { color: css('--bg'), weight: 11, interactive: false }).addTo(route);
+  for (const x of rt) L.polyline(ll(x.p), { color: css(x.walk ? '--calm' : x.s > 2 ? '--busy' : '--calm'), weight: x.walk ? 5 : 6, dashArray: x.walk ? '1 9' : null, interactive: false }).addTo(route);
+  const near = (city.coffee || []).filter(c => miles([[s.lon, s.lat], c]) < .5).slice(0, 12);
+  for (const c of near) L.circleMarker([c[1], c[0]], { radius: 6, color: css('--bg'), weight: 2, fillColor: css('--ink'), fillOpacity: 1 }).bindTooltip(el('span', '', c[2]), { className: 'cof' }).addTo(dots);
+}
+function fit(s) {
+  if (!map) return; map.invalidateSize();
+  const pts = s ? [[s.lat, s.lon], ...(s.route || []).flatMap(x => x.p.map(q => [q[1], q[0]]))] : [...ranked().slice(0, 12).map(x => [x.s.lat, x.s.lon]), [city.core.center[1], city.core.center[0]]];
+  if (pts.length) map.fitBounds(pts, { padding: [34, 34], maxZoom: 15, animate: false });
+}
+function profile(s) {
+  const e = s.profile_ft; if (!e || e.length < 3) return null;
+  const lo = Math.min(...e) - 6, hi = Math.max(...e) + 6, p = e.map((v, i) => `${(i / (e.length - 1) * 100).toFixed(2)} ${((hi - v) / (hi - lo) * 74).toFixed(1)}`).join('L');
+  const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'); g.id = 'prof'; g.setAttribute('viewBox', '0 0 100 74'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', `Elevation from ${Math.min(...e)} to ${Math.max(...e)} feet`);
+  for (const [d, a] of [[`M0 74L${p}L100 74Z`, { fill: 'var(--hill)' }], [`M${p}`, { fill: 'none', stroke: 'var(--calm)', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke' }]]) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', d); for (const k in a) q.setAttribute(k, a[k]); g.append(q); }
+  return g;
+}
+const pair = (a, b) => { const d = el('div', 'pair'); d.append(el('span', '', a), el('span', '', b)); return d; };
+function link(text, href, main) { const a = el('a', 'go' + (main ? ' main' : ''), text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
+function drawSpot(s) {
+  const v = $('spotview'), h = el('div', 'head'), back = el('button', 'back'), t = el('div');
+  back.type = 'button'; back.setAttribute('aria-label', 'Back to results'); back.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  back.onclick = () => { location.hash = from; };
+  t.append(el('h1', '', s.name), el('div', 'sub', `${s.miles} mi, about ${minutes(s)} minutes by bike`));
+  if (me) t.append(el('div', 'sub', `${miles([[me[1], me[0]], [s.lon, s.lat]]).toFixed(1)} mi from you in a straight line`));
+  h.append(back, t, el('b', '', scoreSpot(s, S.levels, city.weights) ?? '–')); h.className = 'head band'; v.replaceChildren(h);
+  if (s.max_stay_h) v.append(el('p', 'note', `Parking limit: ${s.max_stay_h} hours.`));
+  if (s.note) v.append(el('p', 'note', s.note));
+  const pf = profile(s);
+  if (s.climb_ft != null) { v.append(el('h2', '', 'The ride in'), pair('Elevation', `${s.climb_ft} ft of climb, there and back`)); if (pf) v.append(pf); }
+  const sb = segs(s); sb.className = 'sbar'; v.append(sb, pair(s.kind === 'camp' ? 'Campground' : 'Lot', 'Downtown'));
+  if (s.legs?.length) {
+    const o = el('ol', 'legs'); o.style.marginTop = '14px';
+    for (const { n, m, st } of reduce(s.legs)) { const li = el('li'); li.append(el('b', '', n), el('span', '', `${m.toFixed(1)} mi`)); if (st > 2) li.append(el('em', '', st === 5 ? 'Walk your bike in places' : 'Busy in places')); o.append(li); }
+    o.append(el('li', 'end')); o.lastChild.append(el('b', '', 'Downtown')); v.append(o);
+  }
+  v.append(el('h2', '', 'Why this score'));
+  for (const [k, name] of PARTS) {
+    const p = el('div', 'part'), n = s.parts[k]; p.append(el('span', '', name));
+    if (typeof n === 'number') { const i = el('i'); i.style.setProperty('--v', n + '%'); p.append(i, el('b', '', n)); } else p.append(el('span', 'na', k === 'cost' ? feeLong(s) : 'Not in the map data')); v.append(p);
+  }
+  if (s.kind === 'parking') v.append(el('p', 'sub', `Cost: ${feeLong(s)}${s.spaces ? ` About ${s.spaces} spaces.` : ''}`));
+  if (s.coffee_nearby != null) v.append(el('p', 'sub', `${s.coffee_nearby} coffee ${s.coffee_nearby === 1 ? 'place' : 'places'} and ${s.food_nearby} restaurants or bars within half a mile.`));
+  const a = el('div', 'acts'), at = `${s.lat},${s.lon}`, c = city.core.center;
+  a.append(link(s.kind === 'camp' ? 'Drive to this campground' : 'Drive to this lot', `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=driving`, true),
+    link('Bike directions in Google Maps', `https://www.google.com/maps/dir/?api=1&origin=${at}&destination=${c[1]},${c[0]}&travelmode=bicycling`));
+  const w = s.tags?.website; if (/^https?:\/\//.test(w || '')) a.append(link('Campground website', w.replace(/^http:/, 'https:')));
+  const sv = el('button', 'go'); sv.type = 'button'; const lab = () => { sv.textContent = S.saved.includes(s.id) ? 'Saved. Tap to remove' : 'Save this spot'; }; lab();
+  sv.onclick = () => { S.saved = S.saved.includes(s.id) ? S.saved.filter(i => i !== s.id) : [...S.saved, s.id]; keep(); lab(); drawList(); }; a.append(sv); v.append(a);
+  v.append(el('p', 'sub', 'Google picks its own bike route, so it may differ from the one drawn here.'));
+}
+let scrollAt = 0, from = 'home';
+function show() {
+  if (!city) return;
+  const h = location.hash.slice(1), s = city.spots.find(x => hashOf(x) === h), was = open; open = s || null;
+  if (!$('listview').hidden && !was) scrollAt = $('panel').scrollTop;
+  const view = s ? 'spot' : h === 'map' || h === 'list' ? h : 'home'; if (!s) from = view;
+  if (s && s.kind !== S.kind) { S.kind = s.kind; keep(); }
+  document.body.dataset.view = view; $('homeview').hidden = view !== 'home'; $('listview').hidden = !!s || view === 'home'; $('spotview').hidden = !s; $('peek').hidden = true;
+  $('toggle').textContent = view === 'map' ? 'Show the list' : 'Show on a map';
+  drawList(); if (s) { drawSpot(s); $('panel').scrollTop = 0; } else $('panel').scrollTop = view === 'list' ? scrollAt : 0;
+  const p = view === 'home' ? drawHome() : s; drawRoute(p); fit(p);
+}
+// Phone location. Used only on this device to draw a dot and give a distance; it is never sent anywhere.
+let me = null, meDot = null;
+function locateButton() {
+  if (!navigator.geolocation || !isSecureContext || self !== top) return;
+  const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+    const d = L.DomUtil.create('div', 'leaflet-bar'), b = el('button', 'locate', 'Near me'); b.type = 'button'; d.append(b); L.DomEvent.disableClickPropagation(d);
+    b.onclick = () => { b.textContent = 'Finding you'; navigator.geolocation.getCurrentPosition(p => {
+      me = [p.coords.latitude, p.coords.longitude]; b.textContent = 'Near me'; meDot?.remove();
+      meDot = L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).bindTooltip('You are here').addTo(map); map.setView(me, 14);
+      if (open) drawSpot(open);
+    }, e => { b.textContent = e.code === 1 ? 'Location is off' : 'No location found'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); };
+    return d; } });
+  map.addControl(new C());
+}
+function sliders() {
+  $('sliders').replaceChildren(...PARTS.map(([k, name]) => {
+    const l = el('label', 'sl'), i = el('input'), o = el('output', '', LEVELS[S.levels[k]]); i.type = 'range'; i.min = 0; i.max = 3; i.step = 1; i.value = S.levels[k]; i.id = 'w-' + k;
+    i.setAttribute('aria-valuetext', LEVELS[S.levels[k]]);
+    i.oninput = () => { S.levels[k] = +i.value; o.textContent = LEVELS[i.value]; i.setAttribute('aria-valuetext', LEVELS[i.value]); keep(); at = 0; drawList(); };
+    l.append(el('span', '', name), i, o); return l;
+  }));
+  $('freeonly').checked = S.free; $('savedonly').checked = S.savedOnly;
+}
+let base = [];
+function buildMap(b) {
+  map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true }).setView([city.core.center[1], city.core.center[0]], 12);
+  map.attributionControl.setPrefix(false).addAttribution('Map data © OpenStreetMap contributors, Overture Maps');
+  const f = c => c.map(p => [p[1], p[0]]);
+  const line = (k, w, minZoom) => { const l = L.polyline(b[k].map(f), { weight: w, interactive: false, smoothFactor: 1.5 }); base.push([l, k, minZoom]); };
+  for (const k of ['park', 'water']) base.push([L.polygon(b[k].map(p => p.map(f)), { stroke: false, fillOpacity: 1, interactive: false }), k, 0]);
+  line('minor', 1.5, 13); line('mid', 2.5, 12); line('major', 3, 0); line('hwy', 4, 0); line('trail', 2, 0);
+  const core = L.polygon(f(city.core.polygon || []), { weight: 2, dashArray: '5 5', fillOpacity: .05, interactive: false }); base.push([core, 'ink', 0]);
+  route = L.featureGroup().addTo(map); dots = L.featureGroup().addTo(map); pins = L.layerGroup().addTo(map);
+  L.marker([city.core.center[1], city.core.center[0]], { interactive: false, icon: L.divIcon({ className: 'core', html: el('span', '', 'Downtown'), iconSize: [80, 20], iconAnchor: [40, 28] }), zIndexOffset: 20000 }).addTo(map);
+  L.control.zoom({ position: 'topright' }).addTo(map); locateButton();
+  const paint = () => { for (const [l, k, z] of base) { const c = css('--' + ({ mid: 'road', major: 'road' }[k] || k)); l.setStyle({ color: c, fillColor: c }); if (map.getZoom() >= z) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) l.remove(); } for (const [l] of base) if (map.hasLayer(l)) l.bringToFront(); route.bringToFront(); dots.bringToFront(); };
+  paint(); map.on('zoomend', paint);
+  const re = () => { paint(); drawRoute(open || (document.body.dataset.view === 'home' ? ranked()[at]?.s : null)); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', re);
+  const themeWatch = new MutationObserver(re); themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+$('tab-parking').onclick = () => { S.kind = 'parking'; keep(); scrollAt = 0; drawList(); fit(); };
+$('tab-camp').onclick = () => { S.kind = 'camp'; keep(); scrollAt = 0; drawList(); fit(); };
+$('swap').onclick = () => { S.kind = S.kind === 'camp' ? 'parking' : 'camp'; at = 0; keep(); show(); };
+$('pnext').onclick = () => { at++; drawRoute(drawHome()); fit(ranked()[at]?.s); };
+$('openprefs').onclick = () => { const p = $('prefs'); p.hidden = !p.hidden; $('openprefs').setAttribute('aria-expanded', !p.hidden); };
+$('prefs').onsubmit = e => e.preventDefault();
+$('freeonly').onchange = e => { S.free = e.target.checked; keep(); drawList(); };
+$('savedonly').onchange = e => { S.savedOnly = e.target.checked; keep(); drawList(); };
+$('reset').onclick = () => { S.levels = normal(); S.free = S.savedOnly = false; keep(); sliders(); drawList(); };
+$('toggle').onclick = () => { location.hash = document.body.dataset.view === 'map' ? 'list' : 'map'; };
+addEventListener('hashchange', show);
+sliders();
+const get = u => fetch(u).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
+get('cities/nashville.json').then(async c => {
+  city = c;
+  $('credit').textContent = (c.placeholder ? 'These scores are placeholders while the Nashville scoring is being tested. ' : 'These Nashville scores have been through one round of grading and may still change. ') + 'Places and streets come from OpenStreetMap and Overture Maps. Check signs before you leave the car.';
+  show();
+  try { buildMap(await get('cities/nashville-map.json')); show(); } catch (e) { console.error(e); $('toggle').textContent = 'The map did not load'; $('toggle').disabled = true; }
+}).catch(e => { console.error(e); $('list').replaceChildren(el('li', 'msg', 'The Nashville data did not load. Check your connection and reload the page.')); });
+}

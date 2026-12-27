@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Park Once</title>
+<meta name="description" content="Find where to leave the car or camp with an RV, so you can do the rest by bike or on foot.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#ffc52e">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<main id="panel">
+  <section id="homeview">
+    <div id="scene"><div id="art"></div>
+      <div class="over"><span class="pill white" id="cityname">Nashville</span><button class="pill teal" id="swap">I have an RV</button></div>
+    </div>
+    <div class="pick">
+      <div><h1 id="ptitle">Finding a good spot</h1><p id="pblurb"></p></div>
+      <div id="pfacts"></div>
+      <div class="acts"><a class="go sun" id="psee" href="#list">See the ride</a><button class="go ghost" id="pnext">Show me another spot</button>
+      <a class="plain" id="pall" href="#list">Compare every spot</a></div>
+      <p id="pnote"></p>
+    </div>
+  </section>
+  <section id="listview" hidden>
+    <header>
+      <a class="round" href="#home" aria-label="Back to the top pick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <div class="tabs" role="group" aria-label="What are you bringing?">
+        <button id="tab-parking" aria-pressed="true">Car</button>
+        <button id="tab-camp" aria-pressed="false">RV</button>
+      </div>
+      <button id="openprefs" class="quiet" aria-expanded="false" aria-controls="prefs">What matters</button>
+    </header>
+    <form id="prefs" hidden>
+      <div id="sliders"></div>
+      <label class="check"><input type="checkbox" id="freeonly"> Only free or probably free</label>
+      <label class="check"><input type="checkbox" id="savedonly"> Only spots I saved</label>
+      <button type="button" id="reset" class="quiet">Reset</button>
+    </form>
+    <h1 id="title">How each lot rides into Nashville</h1>
+    <div class="key"><span><i class="calm"></i>Calm</span><span><i class="busy"></i>Busy street</span><span><i class="walk"></i>Walk your bike</span></div>
+    <div id="axis" aria-hidden="true"></div>
+    <ol id="list"><li class="msg">Loading Nashville</li></ol>
+    <p id="credit"></p>
+  </section>
+  <section id="spotview" hidden></section>
+</main>
+<div id="mapwrap"><div id="map" role="application" aria-label="Map of ranked spots"></div><div id="peek" hidden></div></div>
+<nav id="bar"><button id="toggle">Show on a map</button></nav>
+<script src="leaflet.js"></script>
+<script src="art.js"></script>
+<script src="score.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
