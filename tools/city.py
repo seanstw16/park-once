@@ -19,8 +19,8 @@ def elev(lon,lat):
         a=np.asarray(Image.open(p).convert('RGB')).astype(float); cache[k]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
     return cache[k][int((y-k[1])*256),int((x-k[0])*256)]*3.28084
 
-KX=math.cos(math.radians(36.16))*69.172; KY=69.0
 doc=json.load(open(SRC)); S=doc['spots']
+KX=math.cos(math.radians(doc['core']['center'][1]))*69.172; KY=69.0   # miles per degree
 notes=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'notes.json')))
 for s in S:
     s['note']=notes.get(s['id'],s.get('note') or '')

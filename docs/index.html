@@ -17,7 +17,7 @@
 <main id="panel">
   <section id="homeview">
     <div id="scene"><div id="art"></div>
-      <div class="over"><span class="pill white" id="cityname">Nashville</span><button class="pill teal" id="swap">I have an RV</button></div>
+      <div class="over"><button class="pill white" id="cityname" aria-haspopup="dialog">Loading</button><button class="pill teal" id="swap">I have an RV</button></div>
     </div>
     <div class="pick">
       <div><h1 id="ptitle">Finding a good spot</h1><p id="pblurb"></p></div>
@@ -42,15 +42,16 @@
       <label class="check"><input type="checkbox" id="savedonly"> Only spots I saved</label>
       <button type="button" id="reset" class="quiet">Reset</button>
     </form>
-    <h1 id="title">How each lot rides into Nashville</h1>
+    <h1 id="title">How each lot rides in</h1>
     <div class="key"><span><i class="calm"></i>Calm</span><span><i class="busy"></i>Busy street</span><span><i class="walk"></i>Walk your bike</span></div>
     <div id="axis" aria-hidden="true"></div>
-    <ol id="list"><li class="msg">Loading Nashville</li></ol>
+    <ol id="list"><li class="msg">Loading</li></ol>
     <p id="credit"></p>
   </section>
   <section id="spotview" hidden></section>
 </main>
 <div id="mapwrap"><div id="map" role="application" aria-label="Map of ranked spots"></div><div id="peek" hidden></div></div>
+<dialog id="citybox" aria-labelledby="cityhead"><h2 id="cityhead">Where are you headed?</h2><div id="cities"></div><button class="plain" id="cityclose" type="button">Cancel</button></dialog>
 <nav id="bar"><button id="toggle">Show on a map</button></nav>
 <script src="leaflet.js"></script>
 <script src="art.js"></script>

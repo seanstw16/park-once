@@ -3,9 +3,15 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const css = name => { const p = el('span'); p.style.color = `var(${name})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
 const KEY = 'park-once';
+// To add a city: put its two files in cities/, add a background in art.js, and add a line here.
+const CITIES = {
+  nashville: { name: 'Nashville', status: 'Nashville scores, still being tuned.', about: 'These scores have been through one round of local checks and may still change. ' },
+  'st-petersburg': { name: 'St. Pete', status: 'First pass. No local has checked these scores yet.', about: 'These scores are a first pass that nobody local has checked yet. ' },
+};
 const normal = () => Object.fromEntries(PARTS.map(p => [p[0], 2]));
-const S = { kind: 'parking', levels: normal(), free: false, savedOnly: false, saved: [] };
+const S = { city: 'nashville', kind: 'parking', levels: normal(), free: false, savedOnly: false, saved: [] };
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(S, o, { levels: { ...normal(), ...o.levels } }); } catch {}
+if (!Object.hasOwn(CITIES, S.city)) S.city = 'nashville';
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
 let city, map, pins, route, dots, open = null, at = 0;
@@ -17,24 +23,24 @@ const headline = s => { const n = s.name.replace(/,.*/, ''), near = n.match(/^(?
   return s.kind === 'camp' ? 'Stay at ' + n : near ? `Park ${near[1]} ${near[2]}` : park ? 'Park at ' + park[1] : / lot$/.test(n) ? `Park at the ${n}` : 'Park at ' + n; };
 function blurb(s) {
   const long = (s.legs || []).filter(l => !PLAIN.test(l[0])).sort((a, b) => b[1] - a[1]).slice(0, 2).map(l => l[0]);
-  const cost = { Free: 'Free parking. ', Paid: 'Paid parking. ', 'Paid, high-price area': 'Paid parking in a high-price area. ', 'Probably free': 'Probably free. ', 'Probably paid': 'Probably paid. ' }[feeOf(s)] || '';
+  const cost = { Free: 'Free parking. ', Paid: 'Paid parking. ', 'Paid, high-price area': 'Paid parking in a high-price area. ', 'Probably free': 'Probably free. ', 'Probably paid': 'Probably paid. ' }[feeOf(s)] || (/^about/i.test(feeOf(s)) ? `Parking is ${feeOf(s).toLowerCase()}. ` : '');
   const hard = s.kind === 'camp' && scoreSpot(s, S.levels, city.weights) < 50 ? ' The ride is long or stressful, so it scores low.' : '';
-  return cost + (s.max_stay_h ? `You can only park for ${s.max_stay_h} hours. ` : '') + `It's ${s.miles} miles to downtown` + (long.length ? `, mainly on ${long.join(' and ')}.` : '.') + hard;
+  return cost + (s.max_stay_h ? `There's a ${s.max_stay_h}-hour limit. ` : '') + `It's ${s.miles} miles to downtown` + (long.length ? `, mainly on ${long.join(' and ')}.` : '.') + hard;
 }
 function drawHome() {
   const r = ranked(), camp = S.kind === 'camp', n = r.length; at = n ? at % n : 0; const s = r[at]?.s;
-  $('art').innerHTML = ART.nashville[S.kind]; $('swap').textContent = camp ? 'I have a car' : 'I have an RV'; $('cityname').textContent = city.city;
+  $('art').innerHTML = drawArt(S.city, S.kind); $('swap').textContent = camp ? 'I have a car' : 'I have an RV'; $('cityname').textContent = CITIES[S.city].name;
   $('ptitle').textContent = s ? headline(s) : 'Nothing matches'; $('pblurb').textContent = s ? blurb(s) : 'Your filters leave no spots. Open the full list to change them.';
   $('pfacts').replaceChildren(...(s ? [[minutes(s) + ' min', 'by bike'], [(s.low_stress_pct ?? '–') + '%', 'calm riding'], [(s.climb_ft ?? '–') + ' ft', 'of climb']] : []).map(([a, b]) => { const d = el('div'); d.append(el('b', '', a), el('span', '', b)); return d; }));
   $('psee').hidden = $('pnext').hidden = !s; if (s) $('psee').href = '#' + hashOf(s);
   $('pall').textContent = `Compare all ${city.spots.filter(x => x.kind === S.kind).length} ${camp ? 'campgrounds' : 'spots'}`;
-  $('pnote').textContent = city.placeholder ? 'Test version. Scores are placeholders.' : 'Nashville scores, still being tuned.';
+  $('pnote').textContent = CITIES[S.city].status;
   return s;
 }
 const feeOf = s => { const n = s.fee_note; return n && n !== 'Unknown' ? n : { free: 'Free', paid: 'Paid' }[s.fee] || 'Cost unknown'; };
 const limitOf = s => s.max_stay_h ? `${s.max_stay_h}-hour limit` : '';
 const isFree = s => /^(probably )?free/i.test(feeOf(s));
-const feeLong = s => { const f = feeOf(s); return /^probably/i.test(f) ? f + '. That is our guess, not a map fact.' : f === 'Fee' ? 'There is a fee. Check the campground for the price.' : f === 'Cost unknown' ? 'Not in the map data.' : f + ', according to the map.'; };
+const feeLong = s => { const f = feeOf(s); return /^probably/i.test(f) ? f + '. That is our guess, not a map fact.' : /^about/i.test(f) ? f + '. Check the sign for the current price.' : f === 'Fee' ? 'There is a fee. Check the campground for the price.' : f === 'Cost unknown' ? 'Not in the map data.' : f + ', according to the map.'; };
 const hashOf = s => 'spot-' + s.id.replace(/[^a-z0-9]+/gi, '-');
 const miles = pts => { let t = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; t += Math.hypot((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180) * 69.17, (b[1] - a[1]) * 69); } return t; };
 // Ride pieces from the spot to downtown: share of length and calm or busy.
@@ -49,18 +55,19 @@ function segs(s, reverse) {
 }
 function row(s, n, scale) {
   const b = el('button', 'row'); b.type = 'button';
-  const t = el('span', 'top'); t.append(el('b', '', n ?? '–'), el('strong', '', s.name), el('small', '', [feeOf(s).replace(/,.*/, ''), limitOf(s)].filter(Boolean).join(', ')));
+  const t = el('span', 'top'); t.append(el('b', '', n ?? '–'), el('strong', '', s.name), el('small', '', [`${s.miles} mi`, feeOf(s).replace(/,.*/, ''), limitOf(s)].filter(Boolean).join(', ')));
   b.append(t);
-  if (scale) { const st = el('span', 'strip'), w = Math.min(100, s.miles / scale * 100); const sg = segs(s, true); sg.style.width = w + '%'; const em = el('em'); em.style.left = `min(${w}%, 100% - 11px)`; st.append(sg, em); b.append(st); }
+  if (scale) { const st = el('span', 'strip'), w = Math.min(100, s.miles / scale * 100); const sg = segs(s, true); sg.style.width = w + '%'; const em = el('em', s.miles > scale ? 'far' : ''); em.style.left = `min(${w}%, 100% - 11px)`; st.append(sg, em); b.append(st); }
   b.setAttribute('aria-label', `${s.name}, score ${n ?? 'unknown'}, ${s.miles} miles, ${feeOf(s)}`);
   b.onclick = () => { location.hash = hashOf(s); };
   return b;
 }
 function drawList() {
   const r = ranked(), camp = S.kind === 'camp';
-  $('title').textContent = `How each ${camp ? 'campground' : 'lot'} rides into ${city.city}`;
+  $('title').textContent = `How each ${camp ? 'campground' : 'lot'} rides into ${CITIES[S.city].name}`;
   $('tab-parking').setAttribute('aria-pressed', !camp); $('tab-camp').setAttribute('aria-pressed', camp);
-  const max = Math.max(1, ...r.map(x => x.s.miles)), step = max > 12 ? 5 : max > 5 ? 2 : 1, scale = Math.ceil(max / step) * step;
+  // Rides longer than the scale run off the end with an arrow, so one far spot doesn't shrink the rest.
+  const max = Math.min(camp ? 20 : 6, Math.max(1, ...r.map(x => x.s.miles))), step = max > 12 ? 5 : max > 5 ? 2 : 1, scale = Math.ceil(max / step) * step;
   $('axis').replaceChildren(); $('axis').hidden = !r.length;
   for (let m = 0; m <= scale; m += step) { if (m && m / scale < .3) continue; const t = el('span', '', m ? m + ' mi' : 'Downtown'); t.style.left = m / scale * 100 + '%'; $('axis').append(t); }
   $('list').replaceChildren(...r.map(x => { const li = el('li'); li.append(row(x.s, x.n, scale)); return li; }));
@@ -92,7 +99,8 @@ function fit(s) {
 }
 function profile(s) {
   const e = s.profile_ft; if (!e || e.length < 3) return null;
-  const lo = Math.min(...e) - 6, hi = Math.max(...e) + 6, p = e.map((v, i) => `${(i / (e.length - 1) * 100).toFixed(2)} ${((hi - v) / (hi - lo) * 74).toFixed(1)}`).join('L');
+  // Show at least 60 ft of height, so a flat ride looks flat.
+  const mid = (Math.min(...e) + Math.max(...e)) / 2, half = Math.max(30, (Math.max(...e) - Math.min(...e)) / 2 + 6), lo = mid - half, hi = mid + half, p = e.map((v, i) => `${(i / (e.length - 1) * 100).toFixed(2)} ${((hi - v) / (hi - lo) * 74).toFixed(1)}`).join('L');
   const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'); g.id = 'prof'; g.setAttribute('viewBox', '0 0 100 74'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', `Elevation from ${Math.min(...e)} to ${Math.max(...e)} feet`);
   for (const [d, a] of [[`M0 74L${p}L100 74Z`, { fill: 'var(--hill)' }], [`M${p}`, { fill: 'none', stroke: 'var(--calm)', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke' }]]) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', d); for (const k in a) q.setAttribute(k, a[k]); g.append(q); }
   return g;
@@ -166,8 +174,10 @@ function sliders() {
   }));
   $('freeonly').checked = S.free; $('savedonly').checked = S.savedOnly;
 }
-let base = [];
+let base = [], stopWatch = () => {};
+function dropMap() { if (!map) return; stopWatch(); map.remove(); map = null; meDot = null; base = []; }
 function buildMap(b) {
+  dropMap();
   map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true }).setView([city.core.center[1], city.core.center[0]], 12);
   map.attributionControl.setPrefix(false).addAttribution('Map data © OpenStreetMap contributors, Overture Maps');
   const f = c => c.map(p => [p[1], p[0]]);
@@ -180,8 +190,9 @@ function buildMap(b) {
   L.control.zoom({ position: 'topright' }).addTo(map); locateButton();
   const paint = () => { for (const [l, k, z] of base) { const c = css('--' + ({ mid: 'road', major: 'road' }[k] || k)); l.setStyle({ color: c, fillColor: c }); if (map.getZoom() >= z) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) l.remove(); } for (const [l] of base) if (map.hasLayer(l)) l.bringToFront(); route.bringToFront(); dots.bringToFront(); };
   paint(); map.on('zoomend', paint);
-  const re = () => { paint(); drawRoute(open || (document.body.dataset.view === 'home' ? ranked()[at]?.s : null)); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', re);
+  const dark = matchMedia('(prefers-color-scheme:dark)'), re = () => { paint(); drawRoute(open || (document.body.dataset.view === 'home' ? ranked()[at]?.s : null)); }; dark.addEventListener('change', re);
   const themeWatch = new MutationObserver(re); themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  stopWatch = () => { dark.removeEventListener('change', re); themeWatch.disconnect(); };
 }
 $('tab-parking').onclick = () => { S.kind = 'parking'; keep(); scrollAt = 0; drawList(); fit(); };
 $('tab-camp').onclick = () => { S.kind = 'camp'; keep(); scrollAt = 0; drawList(); fit(); };
@@ -196,10 +207,31 @@ $('toggle').onclick = () => { location.hash = document.body.dataset.view === 'ma
 addEventListener('hashchange', show);
 sliders();
 const get = u => fetch(u).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
-get('cities/nashville.json').then(async c => {
-  city = c;
-  $('credit').textContent = (c.placeholder ? 'These scores are placeholders while the Nashville scoring is being tested. ' : 'These Nashville scores have been through one round of grading and may still change. ') + 'Places and streets come from OpenStreetMap and Overture Maps. Check signs before you leave the car.';
-  show();
-  try { buildMap(await get('cities/nashville-map.json')); show(); } catch (e) { console.error(e); $('toggle').textContent = 'The map did not load'; $('toggle').disabled = true; }
-}).catch(e => { console.error(e); $('list').replaceChildren(el('li', 'msg', 'The Nashville data did not load. Check your connection and reload the page.')); });
+let turn = 0;
+async function load(id) {
+  const mine = ++turn; $('cityname').textContent = 'Loading'; $('toggle').disabled = true;
+  try {
+    const c = await get(`cities/${id}.json`); if (mine !== turn) return;
+    if (city) { history.replaceState(null, '', '#home'); at = 0; scrollAt = 0; }
+    dropMap(); city = c; open = null; S.city = id; keep();
+    $('credit').textContent = CITIES[id].about + 'Places and streets come from OpenStreetMap and Overture Maps. Check signs before you leave the car.';
+    show();
+  } catch (e) {
+    console.error(e); if (mine !== turn) return;
+    const msg = `The ${CITIES[id].name} data did not load. Check your connection and try again.`;
+    $('cityname').textContent = CITIES[city ? S.city : id].name; $('pblurb').textContent = msg; $('toggle').disabled = !map;
+    if (!city) { $('ptitle').textContent = 'No connection'; $('list').replaceChildren(el('li', 'msg', msg)); }
+    return;
+  }
+  try { const b = await get(`cities/${id}-map.json`); if (mine !== turn) return; buildMap(b); $('toggle').disabled = false; show(); }
+  catch (e) { console.error(e); if (mine === turn) $('toggle').textContent = 'The map did not load'; }
+}
+$('cities').append(...Object.entries(CITIES).map(([id, c]) => {
+  const b = el('button', 'go', c.name); b.type = 'button'; b.dataset.city = id;
+  b.onclick = () => { $('citybox').close(); if (!city || id !== S.city) load(id); }; return b;
+}));
+$('cityname').onclick = () => { for (const b of $('cities').children) b.setAttribute('aria-current', b.dataset.city === S.city); $('citybox').showModal(); };
+$('citybox').onclick = e => { if (e.target === $('citybox')) $('citybox').close(); };
+$('cityclose').onclick = () => $('citybox').close();
+load(S.city);
 }
