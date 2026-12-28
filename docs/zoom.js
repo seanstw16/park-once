@@ -1,4 +1,4 @@
-// Smooth zooming on the US map for a trackpad or mouse wheel. Leaflet's own version waits, then jumps in steps.
+// Smooth zooming on every map for a trackpad or mouse wheel. Leaflet's own version waits, then jumps in steps.
 // This one follows the fingers on every frame and keeps the point under the pointer in place.
 function smoothZoom(map) {
   const box = map.getContainer(), FRAME = 1000 / 60;

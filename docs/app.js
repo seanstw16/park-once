@@ -8,7 +8,7 @@ let CITIES = {};
 const statusOf = c => c.checked ? 'Scores have had one round of local checks.' : 'No local has checked these scores yet.';
 const openOf = s => s.verified ? 'A published source confirms visitors can use this one.' : s.kind === 'camp' ? 'Not verified. Check with the campground before you go.' : 'Not verified. The map suggests anyone can park here, but nobody has confirmed it, so check the signs.';
 const normal = () => Object.fromEntries(PARTS.map(p => [p[0], 2]));
-const S = { city: 'nashville', kind: 'parking', levels: normal(), free: false, savedOnly: false, saved: [], opened: false };
+const S = { city: 'nashville', kind: 'parking', levels: normal(), free: false, savedOnly: false, sat: false, saved: [], opened: false };
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (o.city && o.opened === undefined) o.opened = true; Object.assign(S, o, { levels: { ...normal(), ...o.levels } }); } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
@@ -72,8 +72,9 @@ function drawList() {
   if (!r.length) $('list').append(el('li', 'msg', S.savedOnly ? 'No saved spots here yet. Open a spot and save it.' : city.spots.some(x => x.kind === S.kind) ? 'No spots match. Turn off the free filter to see more.' : 'None in the map data for this city.'));
   drawPins(r);
 }
+let redrawNames = () => {};
 function drawPins(r) {
-  if (!map) return; pins.clearLayers();
+  if (!map) return; pins.clearLayers(); redrawNames(1);
   const show = open && !r.slice(0, 100).some(x => x.s === open) ? [...r.slice(0, 100), { s: open, n: scoreSpot(open, S.levels, city.weights) }] : r.slice(0, 100); // big cities have hundreds of lots; the list still shows them all
   show.forEach((x, i) => {
     const on = x.s === open, z = on ? 40 : 34;
@@ -85,10 +86,10 @@ function drawPins(r) {
 function drawRoute(s) {
   if (!map) return; route.clearLayers(); dots.clearLayers(); if (!s) return;
   const ll = p => p.map(q => [q[1], q[0]]), rt = s.route || [];
-  if (rt.length) L.polyline(rt.map(x => ll(x.p)), { color: css('--bg'), weight: 11, interactive: false }).addTo(route);
-  for (const x of rt) L.polyline(ll(x.p), { color: css(x.walk ? '--calm' : x.s > 2 ? '--busy' : '--calm'), weight: x.walk ? 5 : 6, dashArray: x.walk ? '1 9' : null, interactive: false }).addTo(route);
+  if (rt.length) L.polyline(rt.map(x => ll(x.p)), { color: css('--bg'), weight: 11, interactive: false, pane: 'ride' }).addTo(route);
+  for (const x of rt) L.polyline(ll(x.p), { color: css(x.walk ? '--calm' : x.s > 2 ? '--busy' : '--calm'), weight: x.walk ? 5 : 6, dashArray: x.walk ? '1 9' : null, interactive: false, pane: 'ride' }).addTo(route);
   const near = (city.coffee || []).filter(c => miles([[s.lon, s.lat], c]) < .5).slice(0, 12);
-  for (const c of near) L.circleMarker([c[1], c[0]], { radius: 6, color: css('--bg'), weight: 2, fillColor: css('--ink'), fillOpacity: 1 }).bindTooltip(el('span', '', c[2]), { className: 'cof' }).addTo(dots);
+  for (const c of near) L.circleMarker([c[1], c[0]], { pane: 'ride', radius: 6, color: css('--bg'), weight: 2, fillColor: css('--ink'), fillOpacity: 1 }).bindTooltip(el('span', '', c[2]), { className: 'cof' }).addTo(dots);
 }
 function fit(s) {
   if (!map) return; map.invalidateSize();
@@ -196,7 +197,7 @@ function cityCard(id) {
   b.onclick = async () => { b.textContent = 'Opening'; if (!await load(id)) { b.textContent = 'No connection. Try again'; } };
   box.replaceChildren(el('b', '', n), t, b);
 }
-// Phone location. Used only on this device to draw a dot and give a distance; it is never sent anywhere.
+// Phone location. Used only on this device to draw a dot and give a distance. Moving the map there loads names and pictures for that area, as moving it by hand does.
 let me = null, meDot = null;
 function locateButton() {
   if (!navigator.geolocation || !isSecureContext || self !== top) return;
@@ -210,6 +211,12 @@ function locateButton() {
     return d; } });
   map.addControl(new C());
 }
+function satelliteButton(change) {
+  const C = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'leaflet-bar'), b = el('button', 'locate'), say = () => { b.textContent = S.sat ? 'Street map' : 'Satellite'; }; b.type = 'button'; say(); d.append(b); L.DomEvent.disableClickPropagation(d);
+    b.onclick = () => { S.sat = !S.sat; keep(); say(); change(); }; return d; } });
+  map.addControl(new C());
+}
 function sliders() {
   $('sliders').replaceChildren(...PARTS.map(([k, name]) => {
     const l = el('label', 'sl'), i = el('input'), o = el('output', '', LEVELS[S.levels[k]]); i.type = 'range'; i.min = 0; i.max = 3; i.step = 1; i.value = S.levels[k]; i.id = 'w-' + k;
@@ -219,23 +226,21 @@ function sliders() {
   }));
   $('freeonly').checked = S.free; $('savedonly').checked = S.savedOnly;
 }
-let base = [], stopWatch = () => {};
-function dropMap() { if (!map) return; stopWatch(); map.remove(); map = null; meDot = null; base = []; }
+let stopWatch = () => {};
+function dropMap() { if (!map) return; stopWatch(); map.remove(); map = null; meDot = null; }
 function buildMap(b) {
   dropMap();
-  map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true }).setView([city.core.center[1], city.core.center[0]], 12);
-  map.attributionControl.setPrefix(false).addAttribution('Map data © OpenStreetMap contributors, Overture Maps');
-  const f = c => c.map(p => [p[1], p[0]]);
-  const line = (k, w, minZoom) => { const l = L.polyline(b[k].map(f), { weight: w, interactive: false, smoothFactor: 1.5 }); base.push([l, k, minZoom]); };
-  for (const k of ['park', 'water']) base.push([L.polygon(b[k].map(p => p.map(f)), { stroke: false, fillOpacity: 1, interactive: false }), k, 0]);
-  line('minor', 1.5, 13); line('mid', 2.5, 12); line('major', 3, 0); line('hwy', 4, 0); line('trail', 2, 0);
-  const core = L.polygon(f(city.core.polygon || []), { weight: 2, dashArray: '5 5', fillOpacity: .05, interactive: false }); base.push([core, 'ink', 0]);
-  route = L.featureGroup().addTo(map); dots = L.featureGroup().addTo(map); pins = L.layerGroup().addTo(map);
+  map = L.map('map', { preferCanvas: true, renderer: L.canvas({ padding: .4 }), zoomControl: false, attributionControl: true, zoomSnap: 0, zoomDelta: 1, minZoom: 8, maxZoom: 18 }).setView([city.core.center[1], city.core.center[0]], 12);
+  map.attributionControl.setPrefix(false).addAttribution('© OpenStreetMap contributors, Overture Maps');
+  const look = { satellite: () => S.sat, color: name => (tones[name] ||= css(name)), keepClear: () => { // names stay out from under the score pins
+    const o = [[[city.core.center[1], city.core.center[0]], 76, -18]]; pins?.eachLayer(m => o.push([m.getLatLng(), 34, 0])); return o; } };
+  let tones = {}; const detail = addDetail(map, look, b, city.core), photo = aerial();
+  route = L.featureGroup().addTo(map); dots = L.featureGroup().addTo(map); pins = L.layerGroup().addTo(map); redrawNames = detail.redraw;
   L.marker([city.core.center[1], city.core.center[0]], { interactive: false, icon: L.divIcon({ className: 'core', html: el('span', '', /^Downtown /.test(city.core.name || 'Downtown ') ? 'Downtown' : city.core.name), iconSize: [80, 20], iconAnchor: [40, 28] }), zIndexOffset: 20000 }).addTo(map);
-  L.control.zoom({ position: 'topright' }).addTo(map); locateButton();
-  const paint = () => { for (const [l, k, z] of base) { const c = css('--' + ({ mid: 'road', major: 'road' }[k] || k)); l.setStyle({ color: c, fillColor: c }); if (map.getZoom() >= z) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) l.remove(); } for (const [l] of base) if (map.hasLayer(l)) l.bringToFront(); route.bringToFront(); dots.bringToFront(); };
-  paint(); map.on('zoomend', paint);
-  const dark = matchMedia('(prefers-color-scheme:dark)'), re = () => { paint(); drawRoute(open || (document.body.dataset.view === 'home' ? ranked()[at]?.s : null)); }; dark.addEventListener('change', re);
+  L.control.zoom({ position: 'topright' }).addTo(map); locateButton(); satelliteButton(() => { showPhoto(); detail.redraw(); });
+  const showPhoto = () => { $('map').classList.toggle('sat', S.sat); if (S.sat) photo.addTo(map); else photo.remove(); };
+  showPhoto(); smoothZoom(map);
+  const dark = matchMedia('(prefers-color-scheme:dark)'), re = () => { tones = {}; detail.redraw(); drawRoute(open || (document.body.dataset.view === 'home' ? ranked()[at]?.s : null)); }; dark.addEventListener('change', re);
   const themeWatch = new MutationObserver(re); themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   stopWatch = () => { dark.removeEventListener('change', re); themeWatch.disconnect(); };
 }

@@ -3,7 +3,7 @@
 --sun:#ffc52e;--teal:#0d4f5c;--deep:#10343c;--coral:#f2542d;
 --bg:light-dark(#fff,#0b2a31);--ink:light-dark(#10343c,#f4fafa);--soft:light-dark(#3c5a61,#b3cdd1);--line:light-dark(#d5e2e3,#28505a);--track:light-dark(#e4eeef,#1c434c);
 --calm:light-dark(#0d4f5c,#6fd0df);--busy:light-dark(#d9400f,#ff8a5e);--hill:light-dark(#d4eef2,#174751);
---land:light-dark(#fff6d9,#0f3038);--park:light-dark(#bfe3a5,#1d4a37);--water:light-dark(#7fd0e0,#1b6070);--minor:light-dark(#f3e4b5,#1a414a);--road:light-dark(#ecd48f,#2b5a65);--hwy:light-dark(#e6bd55,#437682);--trail:light-dark(#4b9a68,#4fa277)}
+--land:light-dark(#fff6d9,#0f3038);--park:light-dark(#bfe3a5,#1d4a37);--water:light-dark(#7fd0e0,#1b6070);--minor:light-dark(#f3e4b5,#1a414a);--road:light-dark(#ecd48f,#2b5a65);--hwy:light-dark(#e6bd55,#437682);--trail:light-dark(#4b9a68,#4fa277);--building:light-dark(#f4dfb0,#1f4d58);--nametrail:light-dark(#216b3f,#9fdcb2);--namewater:light-dark(#14607a,#a3dcea)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -109,3 +109,5 @@ dialog .plain{width:100%;border:0;background:none;color:var(--ink);margin:6px 0 
 #topbar{order:-2;flex:none;display:flex;justify-content:space-between;background:#10343c;color:#fff;padding:0 8px}#topbar a{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;color:inherit;text-decoration:none;font-weight:700}#topbar a:focus-visible{outline-color:#ffc52e;outline-offset:-3px}
 [data-view=welcome] #topbar,[data-view=us] #topus{display:none}
 @media(min-width:900px){body{grid-template-rows:auto minmax(0,1fr)}#topbar{grid-column:1/-1;grid-row:1}body #panel{grid-row:2}body #mapwrap{grid-row:2;grid-column:2}}
+.sat .core{color:#fff;text-shadow:0 0 3px #08181e,0 0 3px #08181e,0 0 3px #08181e}#map.sat{background:#2b3a35}
+#map .leaflet-tile{mix-blend-mode:normal}

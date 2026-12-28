@@ -14,7 +14,7 @@ The app itself is in `docs/`. It is plain HTML, CSS and JavaScript with no build
 - `tools/` builds the city files. Add a line to `tools/cities.csv`, cut the city out of OpenStreetMap data (`python tools/batch.py WORK boxes` writes the cutting list for `osmium extract`, four cities at a time to save memory. For many cities, cut a region first and the cities from that), then run `python tools/batch.py WORK 2` and `python tools/index.py`.
 - `tools/scoring/` finds the downtown and scores every lot and campground. `tools/fixes/` holds corrections, each with its source. A fix can also name the core (`core_name`) or keep the search for it close to the center (`core_reach`, in meters) when a mall would otherwise pass for downtown. Nashville and St. Pete were built before `batch.py`, so don't rebuild them without adding their corrections first.
 
-Location is used only on your own phone and is never sent anywhere. A rating holds only the spot, the answer and the time.
+Location is used only on your own phone. The app never sends it, but showing the map around you loads street names (OpenFreeMap) and aerial pictures (USGS) for that area. A rating holds only the spot, the answer and the time.
 
 ## Data
 
