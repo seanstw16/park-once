@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per answer. Its id is the anonymous account that wrote it.
+    match /answers/{account} {
+      allow get: if true;
+      allow list: if request.query.limit <= 300;
+      allow create, update: if request.auth != null && request.auth.uid == account
+        && request.resource.data.keys().hasOnly(['spot', 'answer', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.spot is string
+        && request.resource.data.spot.matches('[a-z0-9-]{2,60}/[a-z]{2,10}/[A-Za-z0-9-]{1,40}')
+        && request.resource.data.answer in ['good', 'private', 'limit', 'cost', 'closed', 'unsafe', 'ride', 'norv']
+        && (resource == null || resource.data.spot == request.resource.data.spot);
+      allow delete: if request.auth != null && request.auth.uid == account;
+    }
+  }
+}

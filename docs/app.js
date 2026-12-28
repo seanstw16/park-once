@@ -114,6 +114,7 @@ function drawSpot(s) {
   t.append(el('h1', '', s.name), el('div', 'sub', `${s.miles} mi, about ${minutes(s)} minutes by bike`));
   if (me) t.append(el('div', 'sub', `${miles([[me[1], me[0]], [s.lon, s.lat]]).toFixed(1)} mi from you in a straight line`));
   h.append(back, t, el('b', '', scoreSpot(s, S.levels, city.weights) ?? '–')); h.className = 'head band'; v.replaceChildren(h);
+  const [reported, rate] = feedback(s, S.city); v.append(reported);
   if (s.max_stay_h) v.append(el('p', 'note', `Parking limit: ${s.max_stay_h} hours.`));
   if (s.note) v.append(el('p', 'note', s.note));
   const pf = profile(s);
@@ -138,6 +139,7 @@ function drawSpot(s) {
   const sv = el('button', 'go'); sv.type = 'button'; const lab = () => { sv.textContent = S.saved.includes(s.id) ? 'Saved. Tap to remove' : 'Save this spot'; }; lab();
   sv.onclick = () => { S.saved = S.saved.includes(s.id) ? S.saved.filter(i => i !== s.id) : [...S.saved, s.id]; keep(); lab(); drawList(); }; a.append(sv); v.append(a);
   v.append(el('p', 'sub', 'Google picks its own bike route, so it may differ from the one drawn here.'));
+  v.append(rate);
 }
 let scrollAt = 0, from = 'home';
 function show() {

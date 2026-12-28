@@ -78,3 +78,7 @@ dialog h2{margin:0 0 14px;font-size:24px;font-weight:800}#cities{display:grid;ga
 dialog .plain{width:100%;border:0;background:none;color:var(--ink);margin:6px 0 -10px}
 #cityname::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .strip>em.far{border:0;border-radius:0;background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
+/* ratings and reports (feedback.js) */
+.fb{margin-top:10px}.fbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fwhy{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fb button{min-height:50px;padding:6px 16px;border:2px solid var(--line);border-radius:25px;background:none;font-weight:700}.fwhy button{min-height:44px;font-weight:500}
+.fb button[aria-pressed=true]{background:#ffc52e;border-color:#ffc52e;color:#10343c}

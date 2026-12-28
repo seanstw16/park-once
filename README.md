@@ -7,9 +7,10 @@ The app itself is in `docs/`. It is plain HTML, CSS and JavaScript with no build
 - `docs/cities/` holds two files per city: the scored spots and a simple background map.
 - `docs/score.js` is how the "What matters" sliders change a score.
 - `docs/style.css` has every colour at the top.
+- `docs/feedback.js` is the "Have you been here?" ratings and problem reports. Answers go to a Cloud Firestore database, and `firebase/firestore.rules` says what it accepts. The web key in that file is meant to be public.
 - `tools/get.py` downloads map data for a city, and `tools/city.py` turns scored spots into the app's files.
 
-Location is used only on your own phone and is never sent anywhere.
+Location is used only on your own phone and is never sent anywhere. A rating holds only the spot, the answer and the time.
 
 ## Data
 
