@@ -187,7 +187,7 @@ function buildMap(b) {
   line('minor', 1.5, 13); line('mid', 2.5, 12); line('major', 3, 0); line('hwy', 4, 0); line('trail', 2, 0);
   const core = L.polygon(f(city.core.polygon || []), { weight: 2, dashArray: '5 5', fillOpacity: .05, interactive: false }); base.push([core, 'ink', 0]);
   route = L.featureGroup().addTo(map); dots = L.featureGroup().addTo(map); pins = L.layerGroup().addTo(map);
-  L.marker([city.core.center[1], city.core.center[0]], { interactive: false, icon: L.divIcon({ className: 'core', html: el('span', '', 'Downtown'), iconSize: [80, 20], iconAnchor: [40, 28] }), zIndexOffset: 20000 }).addTo(map);
+  L.marker([city.core.center[1], city.core.center[0]], { interactive: false, icon: L.divIcon({ className: 'core', html: el('span', '', /^Downtown /.test(city.core.name || 'Downtown ') ? 'Downtown' : city.core.name), iconSize: [80, 20], iconAnchor: [40, 28] }), zIndexOffset: 20000 }).addTo(map);
   L.control.zoom({ position: 'topright' }).addTo(map); locateButton();
   const paint = () => { for (const [l, k, z] of base) { const c = css('--' + ({ mid: 'road', major: 'road' }[k] || k)); l.setStyle({ color: c, fillColor: c }); if (map.getZoom() >= z) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) l.remove(); } for (const [l] of base) if (map.hasLayer(l)) l.bringToFront(); route.bringToFront(); dots.bringToFront(); };
   paint(); map.on('zoomend', paint);
@@ -236,7 +236,8 @@ async function load(id) {
   catch (e) { console.error(e); if (mine === turn) $('toggle').textContent = 'The map did not load'; }
 }
 function listCities() {
-  const q = $('citysearch').value.trim().toLowerCase(), hit = Object.entries(CITIES).filter(([, c]) => `${c.name}, ${c.state}`.toLowerCase().includes(q) || c.stateName?.toLowerCase().startsWith(q));
+  const plain = t => t.toLowerCase().replace(/[.,']/g, '').replace(/\bsaint\b/g, 'st').replace(/\s+/g, ' ').trim(); // so "Saint Louis" and "st louis, mo" both find St. Louis
+  const q = plain($('citysearch').value), hit = Object.entries(CITIES).filter(([, c]) => plain(`${c.name} ${c.state}`).includes(q) || plain(c.stateName || '').startsWith(q) || plain(`${c.name} ${c.stateName || ''}`).includes(q));
   $('cities').replaceChildren(...hit.map(([id, c]) => {
     const b = el('button', 'go', `${c.name}, ${c.state}`); b.type = 'button'; b.setAttribute('aria-current', id === S.city);
     b.onclick = () => { $('citybox').close(); if (!city || id !== S.city) load(id); }; return b;

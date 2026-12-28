@@ -1,5 +1,6 @@
 """Read one city's OpenStreetMap extract into plain tables: streets/paths, parking, camps, places, basemap."""
-import osmium,sys,pickle,collections
+import gc,osmium,sys,pickle,collections
+gc.disable()
 from osmium.geom import WKBFactory
 src,out=sys.argv[1:3]
 NOT_ROAD={'proposed','construction','abandoned','razed','platform','raceway','elevator','corridor','rest_area','services','bus_stop'}
@@ -48,6 +49,6 @@ class H(osmium.SimpleHandler):
     def relation(s,r):
         t=dict(r.tags)
         if t.get('route')in('bicycle','mtb','foot','hiking'): s.rel_routes.append((t,[m.ref for m in r.members if m.type=='w']))
-h=H(); h.apply_file(src,locations=True,idx='flex_mem')
+h=H(); h.apply_file(src,locations=True,idx='flex_mem',filters=[osmium.filter.EmptyTagFilter()])   # skip the millions of plain shape points
 pickle.dump(h.__dict__ if 0 else dict(ways=h.ways,polys=h.polys,pois=h.pois,lines=h.lines,sig=h.sig,blocked=set(h.xing),routes=h.rel_routes),open(out,'wb'))
 print({k:len(getattr(h,k)) for k in('ways','polys','pois','lines','sig','rel_routes')})

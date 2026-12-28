@@ -34,8 +34,6 @@ for s in S:
     if re.search(r"\b(I|my|you|your)\b",s['note'],re.I): sys.exit('Write a public note for '+s['id']+' in notes.json')
 bits=list({tuple(sorted((tuple(a),tuple(b)))) for s in S for r in s['route'] for a,b in zip(r['p'],r['p'][1:])})
 RT=STRtree(shapely.linestrings(np.array(bits)))
-def within(d):   # which streets run within d degrees of any ride
-    m=np.zeros(len(Garr),bool); m[RT.query(Garr,predicate='dwithin',distance=d)[0]]=True; return m
 def enc(co):   # Google's encoded polyline format at 5 decimals, [lon,lat] in and lat first inside; about a fifth of the size of plain JSON
     o=[]; a=b=0
     for x,y in co:
@@ -48,6 +46,8 @@ def enc(co):   # Google's encoded polyline format at 5 decimals, [lon,lat] in an
     return ''.join(o)
 tb=pq.read_table(D+'/segment.parquet',columns=['geometry','subtype','class','names','road_flags']); tb=tb.filter(pc.equal(tb['subtype'],'road'))
 Garr=shapely.from_wkb(tb['geometry'].to_numpy(zero_copy_only=False)); cl=np.array(tb['class'].to_pylist(),dtype=object)
+gone=np.full(len(Garr),np.inf); _i,_d=RT.query_nearest(Garr,max_distance=.031,return_distance=True,all_matches=False); gone[_i[0]]=_d
+def within(d): return gone<=d   # which streets run within d degrees of any ride
 hit=within(.0004)&~np.isin(cl,('motorway','trunk')); near=np.where(hit)[0].tolist()
 seg=dict(zip(near,tb.take(near).select(['class','names','road_flags']).to_pylist())); G=Garr
 sc=lambda g:shapely.transform(g,lambda a:a*[KX,KY]); T=[sc(G[i]) for i in near]; tr=STRtree(T)
@@ -85,7 +85,7 @@ for s in S:
         elif o and o[-1][1]<.03: q[1]+=o[-1][1]; o[-1]=q
         else: o.append(q)
     s['legs']=[[n,round(L,2),c] for n,L,c in o]
-    e=np.array(el); ok=~np.isnan(e[:,1])
+    e=np.array(el).reshape(-1,2); ok=~np.isnan(e[:,1])
     if ok.sum()>3:
         xs=np.linspace(e[0,0],e[-1,0],min(40,max(8,len(e)))); y=np.interp(e[:,0],e[ok,0],e[ok,1]); y=np.convolve(np.pad(y,2,'edge'),np.ones(5)/5,'valid')
         s['profile_ft']=[round(float(v)) for v in np.interp(xs,e[:,0],y)]
