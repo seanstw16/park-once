@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="welcome">
+<nav id="topbar" aria-label="Site"><a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg>Home</a><a href="#us" id="topus">US map</a></nav>
 <section id="welcome">
   <div class="hero">
     <div id="heroart"></div>
@@ -45,7 +46,7 @@
       <div><h1 id="ptitle">Finding a good spot</h1><p id="pblurb"></p></div>
       <div id="pfacts"></div>
       <div class="acts"><a class="go sun" id="psee" href="#list">See the ride</a><button class="go ghost" id="pnext">Show me another spot</button>
-      <div class="links"><a class="plain" id="pall" href="#list">Compare every spot</a><a class="plain" href="#us">US map</a><a class="plain" href="#">About</a></div></div>
+      <div class="links"><a class="plain" id="pall" href="#list">Compare every spot</a></div></div>
       <p id="pnote"></p>
     </div>
   </section>
@@ -74,7 +75,7 @@
 </main>
 <section id="usview" hidden>
   <header class="ushead">
-    <div><a class="round" id="usback" href="#" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Pick a city to explore</h1></div>
+    <div><a class="round" id="usback" href="#home" aria-label="Back to your city" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Pick a city to explore</h1></div>
     <p id="ushelp"></p>
     <div class="usrow"><button class="pill white" id="ussearch" aria-haspopup="dialog">Find a city</button><button class="pill teal" id="usswap">I have an RV</button></div>
   </header>

@@ -169,7 +169,7 @@ $('heroart').innerHTML = drawArt('', 'camp', 'hills'); $('heroart').firstChild.s
 let us = null, best = null;
 async function showUS() {
   document.body.dataset.view = 'us'; for (const v of ['homeview', 'listview', 'spotview', 'peek']) $(v).hidden = true;
-  $('usview').hidden = false; $('uscard').hidden = true; $('usback').href = city ? '#home' : '#'; $('usback').setAttribute('aria-label', city ? `Back to ${CITIES[S.city].name}` : 'Back to the home page');
+  $('usview').hidden = false; $('uscard').hidden = true; $('usback').hidden = !city; if (city) $('usback').setAttribute('aria-label', `Back to ${CITIES[S.city].name}`);
   const camp = S.kind === 'camp'; $('usswap').textContent = camp ? 'I have a car' : 'I have an RV';
   $('ushelp').textContent = `Each number is the best ${camp ? 'campground' : 'parking'} score in that city, out of 100. Tap a city, or tap a state to zoom in.`;
   try { best ||= await get('cities/best.json'); } catch (e) { console.error(e); $('ushelp').textContent = 'The scores did not load. Check your connection and reload the page.'; return; }
