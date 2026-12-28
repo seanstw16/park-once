@@ -3,15 +3,13 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const css = name => { const p = el('span'); p.style.color = `var(${name})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
 const KEY = 'park-once';
-// To add a city: put its two files in cities/, add a background in art.js, and add a line here.
-const CITIES = {
-  nashville: { name: 'Nashville', status: 'Nashville scores, still being tuned.', about: 'These scores have been through one round of local checks and may still change. ' },
-  'st-petersburg': { name: 'St. Pete', status: 'First pass. No local has checked these scores yet.', about: 'These scores are a first pass that nobody local has checked yet. ' },
-};
+// cities/index.json lists every city; tools/index.py writes it from the finished city files.
+let CITIES = {};
+const statusOf = c => c.checked ? 'Scores have had one round of local checks.' : 'No local has checked these scores yet.';
+const openOf = s => s.verified ? 'A published source confirms visitors can use this one.' : s.kind === 'camp' ? 'Not verified. Check with the campground before you go.' : 'Not verified. The map suggests anyone can park here, but nobody has confirmed it, so check the signs.';
 const normal = () => Object.fromEntries(PARTS.map(p => [p[0], 2]));
 const S = { city: 'nashville', kind: 'parking', levels: normal(), free: false, savedOnly: false, saved: [] };
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(S, o, { levels: { ...normal(), ...o.levels } }); } catch {}
-if (!Object.hasOwn(CITIES, S.city)) S.city = 'nashville';
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
 let city, map, pins, route, dots, open = null, at = 0;
@@ -29,12 +27,12 @@ function blurb(s) {
 }
 function drawHome() {
   const r = ranked(), camp = S.kind === 'camp', n = r.length; at = n ? at % n : 0; const s = r[at]?.s;
-  $('art').innerHTML = drawArt(S.city, S.kind); $('swap').textContent = camp ? 'I have a car' : 'I have an RV'; $('cityname').textContent = CITIES[S.city].name;
-  $('ptitle').textContent = s ? headline(s) : 'Nothing matches'; $('pblurb').textContent = s ? blurb(s) : 'Your filters leave no spots. Open the full list to change them.';
+  $('art').innerHTML = drawArt(S.city, S.kind, CITIES[S.city].scene); $('swap').textContent = camp ? 'I have a car' : 'I have an RV'; $('cityname').textContent = CITIES[S.city].name;
+  $('ptitle').textContent = s ? headline(s) : 'Nothing matches'; $('pblurb').textContent = s ? blurb(s) : city.spots.some(x => x.kind === S.kind) ? 'Your filters leave no spots. Open the full list to change them.' : `The map data has no ${camp ? 'campgrounds within 25' : 'public lots within 12'} miles.`;
   $('pfacts').replaceChildren(...(s ? [[minutes(s) + ' min', 'by bike'], [(s.low_stress_pct ?? '–') + '%', 'calm riding'], [(s.climb_ft ?? '–') + ' ft', 'of climb']] : []).map(([a, b]) => { const d = el('div'); d.append(el('b', '', a), el('span', '', b)); return d; }));
   $('psee').hidden = $('pnext').hidden = !s; if (s) $('psee').href = '#' + hashOf(s);
   $('pall').textContent = `Compare all ${city.spots.filter(x => x.kind === S.kind).length} ${camp ? 'campgrounds' : 'spots'}`;
-  $('pnote').textContent = CITIES[S.city].status;
+  $('pnote').textContent = [s && openOf(s), statusOf(CITIES[S.city])].filter(Boolean).join(' ');
   return s;
 }
 const feeOf = s => { const n = s.fee_note; return n && n !== 'Unknown' ? n : { free: 'Free', paid: 'Paid' }[s.fee] || 'Cost unknown'; };
@@ -71,7 +69,7 @@ function drawList() {
   $('axis').replaceChildren(); $('axis').hidden = !r.length;
   for (let m = 0; m <= scale; m += step) { if (m && m / scale < .3) continue; const t = el('span', '', m ? m + ' mi' : 'Downtown'); t.style.left = m / scale * 100 + '%'; $('axis').append(t); }
   $('list').replaceChildren(...r.map(x => { const li = el('li'); li.append(row(x.s, x.n, scale)); return li; }));
-  if (!r.length) $('list').append(el('li', 'msg', S.savedOnly ? 'No saved spots here yet. Open a spot and save it.' : 'No spots match. Turn off the free filter to see more.'));
+  if (!r.length) $('list').append(el('li', 'msg', S.savedOnly ? 'No saved spots here yet. Open a spot and save it.' : city.spots.some(x => x.kind === S.kind) ? 'No spots match. Turn off the free filter to see more.' : 'None in the map data for this city.'));
   drawPins(r);
 }
 function drawPins(r) {
@@ -115,6 +113,7 @@ function drawSpot(s) {
   if (me) t.append(el('div', 'sub', `${miles([[me[1], me[0]], [s.lon, s.lat]]).toFixed(1)} mi from you in a straight line`));
   h.append(back, t, el('b', '', scoreSpot(s, S.levels, city.weights) ?? '–')); h.className = 'head band'; v.replaceChildren(h);
   const [reported, rate] = feedback(s, S.city); v.append(reported);
+  v.append(el('p', 'sub', openOf(s)));
   if (s.max_stay_h) v.append(el('p', 'note', `Parking limit: ${s.max_stay_h} hours.`));
   if (s.note) v.append(el('p', 'note', s.note));
   const pf = profile(s);
@@ -208,15 +207,23 @@ $('reset').onclick = () => { S.levels = normal(); S.free = S.savedOnly = false; 
 $('toggle').onclick = () => { location.hash = document.body.dataset.view === 'map' ? 'list' : 'map'; };
 addEventListener('hashchange', show);
 sliders();
+// Lines are stored in Google's encoded polyline format, which keeps each city small enough to load over a phone signal.
+function decode(t) {
+  const o = []; let i = 0, y = 0, x = 0;
+  const next = () => { let v = 0, k = 0, c; do { c = t.charCodeAt(i++) - 63; v |= (c & 31) << k; k += 5; } while (c >= 32); return v & 1 ? ~(v >> 1) : v >> 1; };
+  while (i < t.length) { y += next(); x += next(); o.push([x / 1e5, y / 1e5]); }
+  return o;
+}
 const get = u => fetch(u).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
 let turn = 0;
 async function load(id) {
   const mine = ++turn; $('cityname').textContent = 'Loading'; $('toggle').disabled = true;
   try {
     const c = await get(`cities/${id}.json`); if (mine !== turn) return;
+    if (c.encoded) for (const s of c.spots) for (const r of s.route) r.p = decode(r.p);
     if (city) { history.replaceState(null, '', '#home'); at = 0; scrollAt = 0; }
     dropMap(); city = c; open = null; S.city = id; keep();
-    $('credit').textContent = CITIES[id].about + 'Places and streets come from OpenStreetMap and Overture Maps. Check signs before you leave the car.';
+    $('credit').textContent = statusOf(CITIES[id]) + ' Places and streets come from OpenStreetMap and Overture Maps. Check signs before you leave the car.';
     show();
   } catch (e) {
     console.error(e); if (mine !== turn) return;
@@ -225,15 +232,22 @@ async function load(id) {
     if (!city) { $('ptitle').textContent = 'No connection'; $('list').replaceChildren(el('li', 'msg', msg)); }
     return;
   }
-  try { const b = await get(`cities/${id}-map.json`); if (mine !== turn) return; buildMap(b); $('toggle').disabled = false; show(); }
+  try { const b = await get(`cities/${id}-map.json`); if (mine !== turn) return; if (b.encoded) for (const k in b) if (Array.isArray(b[k])) b[k] = b[k].map(x => Array.isArray(x) ? x.map(decode) : decode(x)); buildMap(b); $('toggle').disabled = false; show(); }
   catch (e) { console.error(e); if (mine === turn) $('toggle').textContent = 'The map did not load'; }
 }
-$('cities').append(...Object.entries(CITIES).map(([id, c]) => {
-  const b = el('button', 'go', c.name); b.type = 'button'; b.dataset.city = id;
-  b.onclick = () => { $('citybox').close(); if (!city || id !== S.city) load(id); }; return b;
-}));
-$('cityname').onclick = () => { for (const b of $('cities').children) b.setAttribute('aria-current', b.dataset.city === S.city); $('citybox').showModal(); };
+function listCities() {
+  const q = $('citysearch').value.trim().toLowerCase(), hit = Object.entries(CITIES).filter(([, c]) => `${c.name}, ${c.state}`.toLowerCase().includes(q) || c.stateName?.toLowerCase().startsWith(q));
+  $('cities').replaceChildren(...hit.map(([id, c]) => {
+    const b = el('button', 'go', `${c.name}, ${c.state}`); b.type = 'button'; b.setAttribute('aria-current', id === S.city);
+    b.onclick = () => { $('citybox').close(); if (!city || id !== S.city) load(id); }; return b;
+  }));
+  if (!hit.length) $('cities').append(el('p', 'sub', 'That city is not in the app yet.'));
+}
+$('citysearch').oninput = listCities;
+$('cityname').onclick = () => { $('citysearch').value = ''; listCities(); $('citybox').showModal(); };
 $('citybox').onclick = e => { if (e.target === $('citybox')) $('citybox').close(); };
 $('cityclose').onclick = () => $('citybox').close();
-load(S.city);
+get('cities/index.json').then(list => {
+  CITIES = Object.fromEntries(list.map(c => [c.id, c])); if (!Object.hasOwn(CITIES, S.city)) S.city = 'nashville'; load(S.city);
+}).catch(e => { console.error(e); $('ptitle').textContent = 'No connection'; $('pblurb').textContent = 'The city list did not load. Check your connection and try again.'; });
 }
