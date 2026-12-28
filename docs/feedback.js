@@ -3,7 +3,7 @@
 // Each answer is saved under its own throwaway anonymous account. That lets a person change
 // their answer, and nobody can link the answers one person gave for different spots.
 // While FEEDBACK.key is empty, the app shows no rating block at all.
-const FEEDBACK = { project: '', key: '' };
+const FEEDBACK = { project: 'park-once', key: 'AIzaSyCDh8JHOuIVqggQpibNqKIdVCjpyc12L30' };
 const REASONS = {
   private: 'Not open to the public', limit: 'Time limit or no overnight', cost: 'Cost is wrong', closed: 'Closed or gone',
   unsafe: "Didn't feel safe", ride: 'Bad bike ride', norv: "Doesn't take RVs",
