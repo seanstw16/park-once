@@ -1,0 +1,17 @@
+{
+ "overrides": {
+  "w75937164": {
+   "verified": true,
+   "day_price": 10,
+   "source": "https://www.gocarta.org/using-carta/services/downtown-parking/ (public); price from https://en.parkopedia.com/parking/lot/the_renaissance_park_lot/37405/chattanooga/"
+  },
+  "r17721265": {
+   "verified": true,
+   "source": "https://www.gocarta.org/using-carta/services/downtown-parking/"
+  }
+ },
+ "notes": {
+  "w75937164": "A Chattanooga Parking Authority lot. A parking directory lists $10 for 24 hours.",
+  "r17721265": "The Theatre Centre lot, run by the Chattanooga Parking Authority."
+ }
+}

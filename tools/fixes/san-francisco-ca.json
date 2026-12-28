@@ -1,0 +1,63 @@
+{
+ "overrides": {
+  "w641729073": {
+   "verified": true,
+   "day_price": 25,
+   "source": "https://fortmason.org/visit/directions-parking/"
+  },
+  "w945537434": {
+   "verified": true,
+   "day_price": 22,
+   "source": "https://www.sfmta.com/garages-lots/7th-stharrison-lot"
+  },
+  "w488112956": {
+   "day_price": 6,
+   "source": "https://deeparrival.com/news/golden-gate-park-parking-1-dollar-hour-january-1-2027-free-sundays/"
+  },
+  "w35559338": {
+   "fee": "yes",
+   "verified": true,
+   "source": "https://presidio.gov/visit/getting-to-and-around-the-park/parking-in-the-presidio"
+  },
+  "w1165532509": {
+   "fee": "yes",
+   "verified": true,
+   "source": "https://presidio.gov/visit/getting-to-and-around-the-park/parking-in-the-presidio"
+  },
+  "w252142989": {
+   "fee": "yes",
+   "verified": true,
+   "source": "https://presidio.gov/visit/getting-to-and-around-the-park/parking-in-the-presidio"
+  },
+  "w24469071": {
+   "fee": "yes",
+   "verified": true,
+   "source": "https://presidio.gov/visit/getting-to-and-around-the-park/parking-in-the-presidio"
+  },
+  "r21012306": {
+   "fee": "yes",
+   "verified": true,
+   "source": "https://presidio.gov/visit/getting-to-and-around-the-park/parking-in-the-presidio"
+  },
+  "w417405356": {
+   "exclude": true,
+   "rule": "No RVs",
+   "source": "https://presidio.gov/explore/park-attractions/nearby-campgrounds-and-rv-sites"
+  },
+  "w417405377": {
+   "exclude": true,
+   "rule": "Walk-in camping only",
+   "source": "https://presidio.gov/explore/park-attractions/nearby-campgrounds-and-rv-sites"
+  }
+ },
+ "notes": {
+  "w641729073": "Fort Mason Center charges $25 for more than 4 hours, and more on event days. No overnight parking.",
+  "w945537434": "A city lot, open 7 am to 7 pm, $22 for the day.",
+  "w488112956": "Golden Gate Park starts charging $1 an hour on January 1, 2027, 9 am to 3 pm except Sundays.",
+  "w35559338": "The Presidio charges for parking every day, and prices vary by lot.",
+  "w1165532509": "The Presidio charges for parking every day, and prices vary by lot.",
+  "w252142989": "The Presidio charges for parking every day, and prices vary by lot.",
+  "w24469071": "The Presidio charges for parking every day, and prices vary by lot.",
+  "r21012306": "The Presidio charges for parking every day, and prices vary by lot."
+ }
+}

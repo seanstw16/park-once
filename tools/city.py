@@ -3,8 +3,9 @@ Usage: python city.py data scores.json ../docs/cities nashville
 Scores are never changed here:
 this only adds street names, an elevation profile, coffee counts and a map cut to fit the rides. Rerun when the scores change."""
 import json, math, os, re, sys, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np, shapely
-import pyarrow.parquet as pq
+import pyarrow.parquet as pq, pyarrow.compute as pc
 from PIL import Image
 from shapely import wkb, STRtree
 from shapely.geometry import Point, LineString, box
@@ -20,16 +21,35 @@ def elev(lon,lat):
     return cache[k][int((y-k[1])*256),int((x-k[0])*256)]*3.28084
 
 doc=json.load(open(SRC)); S=doc['spots']
+def fetch(k):
+    p=f'{D}/t_{k[0]}_{k[1]}.png'
+    if os.path.exists(p): return
+    b=urllib.request.urlopen(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{k[0]}/{k[1]}.png',timeout=60).read(); open(p,'wb').write(b)
+def tile(lon,lat): n=2**Z; return int((lon+180)/360*n),int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
+with ThreadPoolExecutor(16) as ex: list(ex.map(fetch,{tile(*q) for s in S for r in s['route'] for q in r['p']}))
 KX=math.cos(math.radians(doc['core']['center'][1]))*69.172; KY=69.0   # miles per degree
 notes=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'notes.json')))
 for s in S:
     s['note']=notes.get(s['id'],s.get('note') or '')
     if re.search(r"\b(I|my|you|your)\b",s['note'],re.I): sys.exit('Write a public note for '+s['id']+' in notes.json')
-allr=shapely.unary_union([LineString(r['p']) for s in S for r in s['route'] if len(r['p'])>1])
-zone=allr.buffer(.006); tight=allr.buffer(.0004); shapely.prepare(zone); shapely.prepare(tight)
-seg=[r for r in pq.read_table(D+'/segment.parquet').to_pylist() if r['subtype']=='road']
-G=[wkb.loads(r['geometry']) for r in seg]
-near=[i for i,g in enumerate(G) if seg[i]['class'] not in('motorway','trunk') and tight.intersects(g)]
+bits=list({tuple(sorted((tuple(a),tuple(b)))) for s in S for r in s['route'] for a,b in zip(r['p'],r['p'][1:])})
+RT=STRtree(shapely.linestrings(np.array(bits)))
+def within(d):   # which streets run within d degrees of any ride
+    m=np.zeros(len(Garr),bool); m[RT.query(Garr,predicate='dwithin',distance=d)[0]]=True; return m
+def enc(co):   # Google's encoded polyline format at 5 decimals, [lon,lat] in and lat first inside; about a fifth of the size of plain JSON
+    o=[]; a=b=0
+    for x,y in co:
+        x,y=round(x*1e5),round(y*1e5)
+        for v in(y-b,x-a):
+            v=~(v<<1) if v<0 else v<<1
+            while v>=32: o.append(chr((32|v&31)+63)); v>>=5
+            o.append(chr(v+63))
+        a,b=x,y
+    return ''.join(o)
+tb=pq.read_table(D+'/segment.parquet',columns=['geometry','subtype','class','names','road_flags']); tb=tb.filter(pc.equal(tb['subtype'],'road'))
+Garr=shapely.from_wkb(tb['geometry'].to_numpy(zero_copy_only=False)); cl=np.array(tb['class'].to_pylist(),dtype=object)
+hit=within(.0004)&~np.isin(cl,('motorway','trunk')); near=np.where(hit)[0].tolist()
+seg=dict(zip(near,tb.take(near).select(['class','names','road_flags']).to_pylist())); G=Garr
 sc=lambda g:shapely.transform(g,lambda a:a*[KX,KY]); T=[sc(G[i]) for i in near]; tr=STRtree(T)
 GEN={'cycleway':'Bike path','footway':'Sidewalk','path':'Path','service':'Alley or lot','pedestrian':'Walkway','track':'Track'}
 def what(a,b):
@@ -71,27 +91,30 @@ for s in S:
         s['profile_ft']=[round(float(v)) for v in np.interp(xs,e[:,0],y)]
     h=np.hypot(*(fx-[s['lon']*KX,s['lat']*KY]).T)<.5; s['coffee_nearby']=int((h&(fk=='c')).sum()); s['food_nearby']=int((h&(fk=='e')).sum())
     used|={i for i in np.where(h&(fk=='c'))[0]}
-    s['route']=[{**r,'p':[[round(x,5),round(y,5)] for x,y in LineString(r['p']).simplify(.00003).coords]} for r in s['route'] if len(r['p'])>1]
+    s['route']=[{**r,'p':enc(LineString(r['p']).simplify(.00003).coords)} for r in s['route'] if len(r['p'])>1]
     s['tags']={k:v for k,v in s['tags'].items() if k in('website','surface','capacity')}
-doc['coffee']=[[round(F[i][0],5),round(F[i][1],5),F[i][3]] for i in sorted(used)]
+doc['encoded']=1; doc['coffee']=[[round(F[i][0],5),round(F[i][1],5),F[i][3]] for i in sorted(used)]
+# which shared background suits the city: open water near downtown, big hills around it, or neither
+cx,cy=doc['core']['center']; ring=[(cx+r*math.cos(a)/KX,cy+r*math.sin(a)/KY) for r in(4,7,10,13) for a in np.linspace(0,2*math.pi,12,endpoint=False)]
+hs=[elev(*q) for q in ring]; disc=Point(cx,cy).buffer(2/69)
+wet=shapely.union_all([shapely.make_valid(g).intersection(disc) for g in shapely.from_wkb(pq.read_table(D+'/water.parquet',columns=['geometry'])['geometry'].to_numpy(zero_copy_only=False)) if 'Polygon' in g.geom_type and g.intersects(disc)]).area/disc.area
+doc['scene']='hills' if max(hs)-min(hs)>900 else 'water' if wet>.12 else 'city'
 json.dump(doc,open(OUT+f'/{CITY}.json','w'),separators=(',',':'),ensure_ascii=False)
-lay={k:[] for k in('hwy','major','mid','minor','trail','water','park')}; R=lambda co:[[round(x,5),round(y,5)] for x,y in co]
-for r,g in zip(seg,G):
-    c=r['class']; ln=lambda t:R(g.simplify(t).coords)
-    if c in('motorway','trunk'): lay['hwy'].append(ln(.0001))
-    elif c in('primary','secondary'): lay['major'].append(ln(.0001))
-    elif c=='tertiary' and zone.intersects(g): lay['mid'].append(ln(.0001))
-    elif c in('residential','unclassified','living_street','pedestrian') and zone.intersects(g): lay['minor'].append(ln(.00008))
-    elif c=='cycleway' or c=='path' and g.length>.002: lay['trail'].append(ln(.00005))
+lay={k:[] for k in('hwy','major','mid','minor','trail','water','park')}; R=enc
+w,s_,e_,n=shapely.total_bounds(RT.geometries); bb=box(w-.036,s_-.036,e_+.036,n+.036); shapely.prepare(bb)
+inbb=shapely.intersects(bb,Garr); inz=within(.006); inw=within(.03); ln=shapely.length(Garr)
+def put(k,mask,t): lay[k]+=[enc(g.coords) for g in shapely.simplify(Garr[mask],t)]
+put('hwy',np.isin(cl,('motorway','trunk'))&inbb,.0001); put('major',np.isin(cl,('primary','secondary'))&inw,.0001); put('mid',(cl=='tertiary')&inz,.0001)
+put('minor',np.isin(cl,('residential','unclassified','living_street','pedestrian'))&inz,.00008); put('trail',((cl=='cycleway')|(cl=='path')&(ln>.002))&inw,.00005)
 def poly(g,t,m):
     for p in (g.geoms if hasattr(g,'geoms') else [g]):
         if p.geom_type=='Polygon' and p.area>m:
             q=p.simplify(t); yield [R(q.exterior.coords)]+[R(i.coords) for i in q.interiors if shapely.Polygon(i).area>m]
-w,s_,e_,n=zone.bounds; bb=box(w-.03,s_-.03,e_+.03,n+.03)
 for name,t,m in(('water',.00012,1.2e-6),('land_use',.00015,3e-6)):
-    for r in pq.read_table(D+f'/{name}.parquet').to_pylist():
+    for r in pq.read_table(D+f'/{name}.parquet',columns=['geometry','subtype','class']).to_pylist():
         if name=='land_use' and not(r['subtype'] in('park','protected') or r['class'] in('golf_course','nature_reserve')): continue
         g=wkb.loads(r['geometry'])
         if 'Polygon' in g.geom_type: lay['water' if name=='water' else 'park']+=list(poly(shapely.make_valid(g).intersection(bb),t,m))
+lay['encoded']=1
 json.dump(lay,open(OUT+f'/{CITY}-map.json','w'),separators=(',',':'))
 print(len(S),'spots written')

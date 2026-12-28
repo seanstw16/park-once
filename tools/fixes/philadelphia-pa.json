@@ -1,0 +1,17 @@
+{
+ "overrides": {
+  "w298214499": {
+   "verified": true,
+   "day_price": 23,
+   "source": "https://transportation.upenn.edu/visitor-parking (open to visitors); price from https://en.parkopedia.com/parking/lot/university_of_pennsylvania_penn_park/19104/philadelphia/"
+  },
+  "w756360183": {
+   "verified": true,
+   "source": "https://www.schuylkillbanks.org/landmarks/kelly-drive"
+  }
+ },
+ "notes": {
+  "w298214499": "Run by the University of Pennsylvania and open to visitors from 6 am to 11 pm. A parking directory lists $23 for a weekday, and $4.50 for one hour.",
+  "w756360183": "Schuylkill Banks lists the lot by Lloyd Hall as parking for the river trail."
+ }
+}

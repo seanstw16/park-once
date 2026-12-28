@@ -1,0 +1,20 @@
+{
+ "overrides": {
+  "w368826646": {
+   "verified": true,
+   "day_price": 8,
+   "source": "https://www.portland.gov/parks/parking-guide"
+  },
+  "w388345676": {
+   "verified": true,
+   "source": "https://www.campspot.com/park/jantzen-beach-rv-park-portland-or"
+  }
+ },
+ "notes": {
+  "w368826646": "The city charges $1 an hour here from 9 am to 5 pm. Cars must be out by 10 pm.",
+  "w388345676": "Takes overnight RVs that are 10 years old or newer, from $55 a night."
+ },
+ "names": {
+  "w388345676": "Jantzen Beach RV Park"
+ }
+}
