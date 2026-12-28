@@ -210,15 +210,15 @@ function addDetail(map, look, shapes, core) { // shapes: the city's map file; co
 // Aerial pictures. The US Geological Survey's are public domain and need no account, but they stop at zoom 16, so closer views look blurry.
 // With an Esri key, sharper pictures are laid on top for close views only, which saves Esri's free monthly amount.
 // If Esri refuses or runs out, the USGS pictures underneath are what people see.
-// The key is meant to be public: on Esri's side it works only for this site's address, and only for basemaps. It expires after a year at most.
-const ESRI_KEY = '';
+// The key is meant to be public. It works only for basemaps, and Esri stops at the free limit while pay-as-you-go is off. It expires on 2027-12-29.
+const ESRI_KEY = 'AAPTa_5xcar3o4I2E_XJSHtGs7w..l381NosFCcFcx-4pXwLlz1v9iRPE4tHRV3uxBja7AW61WWiiQ7nXts9yAuz5SSFQOGzKQZoXW8JCK_zE2fWkTQa5Aoyp1UxwlWJNIUkHEiKYwOSTacN87OXE32gGoCocpMLhwoIyceUdDBeBFW5sdvrK6D-BuGlbU-jukUYOzJwmdGS1hVoI-VseEg1AnP_eVwDuy3W0A6ZvdGlvvTfzJXccL_4u8G-j-cx2Tqvd4KXLWH06t30SQw0ycQ..AT1_lqM4w5Jt';
 function aerial(key = ESRI_KEY) {
   const sharp = devicePixelRatio > 1; // on a sharp screen, use pictures from one zoom level deeper at half the size
   const overlap = layer => layer.on('tileloadstart', e => { const s = e.tile.style; s.width = s.height = parseInt(s.width) + 1 + 'px'; }); // a one-pixel overlap hides the seams between pictures
   const all = L.layerGroup([overlap(L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', { ...(sharp ? { tileSize: 128, zoomOffset: 1, maxNativeZoom: 15 } : { maxNativeZoom: 16 }), maxZoom: 18, zIndex: 1, attribution: 'USGS aerial pictures' }))]);
   if (!key) return all;
   const close = overlap(L.tileLayer('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false&token=' + encodeURIComponent(key), { ...(sharp ? { tileSize: 128, zoomOffset: 1 } : {}), minZoom: sharp ? 15.5 : 16, maxZoom: 18, zIndex: 2, updateWhenZooming: false,
-    attribution: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community' }));
+    attribution: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>. Sources: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community' }));
   let good = 0, bad = 0;
   close.on('tileload', () => { good++; }).on('tileerror', () => { if (++bad >= 6 && !good) { all.removeLayer(close); console.warn('Sharper pictures are not available, so the USGS ones are shown'); } });
   return all.addLayer(close);
