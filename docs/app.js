@@ -129,6 +129,7 @@ function drawSpot(s) {
     const p = el('div', 'part'), n = s.parts[k]; p.append(el('span', '', name));
     if (typeof n === 'number') { const i = el('i'); i.style.setProperty('--v', n + '%'); p.append(i, el('b', '', n)); } else p.append(el('span', 'na', k === 'cost' ? feeLong(s) : 'Not in the map data')); v.append(p);
   }
+  if (s.separated_pct >= 5) v.append(el('p', 'sub', `About ${s.separated_pct}% of the ride is on separated bike paths or lanes, which adds a little to the score.`));
   if (s.kind === 'parking') v.append(el('p', 'sub', `Cost: ${feeLong(s)}${s.spaces ? ` About ${s.spaces} spaces.` : ''}`));
   if (s.coffee_nearby != null) v.append(el('p', 'sub', `${s.coffee_nearby} coffee ${s.coffee_nearby === 1 ? 'place' : 'places'} and ${s.food_nearby} restaurants or bars within half a mile.`));
   const a = el('div', 'acts'), at = `${s.lat},${s.lon}`, c = city.core.center;

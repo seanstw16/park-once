@@ -80,6 +80,12 @@ def classify(t,w=None):
     elif v<=35 and ln<=3: l=3
     else: l=4
     return (l,'road')
+PAVED=('asphalt','concrete','paved','paving_stones','concrete:plates','wood','boardwalk')
+def separated(t,w,kind):
+    """a real bike path or a lane kept apart from cars. A plain woodland trail or farm track is car-free but isn't one, and a painted lane isn't either"""
+    if kind=='protected': return True
+    if kind!='path' or t.get('mtb:scale') not in(None,'0'): return False
+    return t['highway']=='cycleway' or t.get('bicycle') in('yes','designated') or w in BR or bool(BIKE_NAME.search(t.get('name',''))) or (t['highway']=='path' and t.get('surface') in PAVED)
 MULT={1:1.0,2:1.25,3:2.6,4:6.0}
 BR={m for t,ms in D['routes'] if t.get('route')=='bicycle' for m in ms}
 closed=set(CFG.get('closed_ways',[]))
@@ -93,7 +99,7 @@ for w,t,c in D['ways']:
 # one entry per direction of every street piece, kept in flat arrays because a big metro has over ten million of them
 KIND=['walk','stairs','path','lot','street','protected','lane','road']; KI={k:i for i,k in enumerate(KIND)}
 NI=array.array('i')   # nodes of every street in order
-WR=[]; major=collections.defaultdict(int); segs=[]
+SEP=set(); WR=[]; major=collections.defaultdict(int); segs=[]
 for w,t,c in D['ways']:
     if w in closed: continue
     q=classify(t,w)
@@ -102,6 +108,7 @@ for w,t,c in D['ways']:
         for r,_,_ in c: major[r]=max(major[r],(l or (4,))[0])
     if not q: continue
     lts,kind=q
+    if separated(t,w,kind): SEP.add(w)
     # no speed limit on the map and the street runs a mile or more: probably a through street, not a quiet lane
     if kind=='street' and lts==1 and 'maxspeed' not in t and NL.get(t.get('name'),0)>1600: lts=2
     unp=t.get('surface') in BAD or (t['highway'] in('track',) and 'surface' not in t)
@@ -262,6 +269,7 @@ def evaluate(x,y,rv):
     L=sum(e[1] for e in es)+d; by=collections.Counter(); kinds=collections.Counter()
     for e in es: by['walk' if e[3] in('walk','stairs') else e[2]]+=e[1]; kinds[e[3]]+=e[1]
     up=sum(e[5]+e[7] for e in es); unp=sum(e[1] for e in es if e[4]); Lm=L/MI
+    sep=sum(e[1] for e in es if e[3] in('path','protected') and e[6] in SEP)/max(L,400)
     # stress: share of the ride on bad streets, and the longest bad stretch in a row (weakest link)
     run=worst=0; w4=0
     for e in es:
@@ -275,11 +283,12 @@ def evaluate(x,y,rv):
     c4=len(KF.query_ball_point((x,y),500)); cc=KC.query((x,y))[0]; g=KG.query((x,y))[0]
     food_s=min(100,60*(1-math.exp(-c4/4))+40*math.exp(-max(0,cc-150)/700))
     if rv: food_s=min(100,.6*food_s+40*math.exp(-max(0,g-300)/1500))
-    return dict(route=p,mi=Lm,lts={k:round(v/MI,2) for k,v in by.items()},kinds={k:round(v/MI,2) for k,v in kinds.items()},up_ft=up*3.281,ftmi=ftmi,worst_mi=worst/MI,unp=unp/max(L,1),coffee_m=float(cc),food_n=c4,
+    return dict(route=p,mi=Lm,sep=sep,lts={k:round(v/MI,2) for k,v in by.items()},kinds={k:round(v/MI,2) for k,v in kinds.items()},up_ft=up*3.281,ftmi=ftmi,worst_mi=worst/MI,unp=unp/max(L,1),coffee_m=float(cc),food_n=c4,
       s=dict(stress=stress,distance=dist_s,hills=hills,surface=100*(1-min(1,unp/max(L,1))),food=food_s),cost=float(dist[a]))
-def total(s,W,stay=1):
+PATH_BONUS=3   # points for a ride that is all separated path or lane. Calm streets already score nearly as well, so this only settles close calls
+def total(s,W,stay=1,sep=0):
     # stay: exploring takes about 4 hours, so a shorter time limit scales the whole score down
-    k=[i for i in W if i in s and s[i] is not None]; base=sum(W[i]*s[i] for i in k)/sum(W[i] for i in k)
+    k=[i for i in W if i in s and s[i] is not None]; base=min(100,sum(W[i]*s[i] for i in k)/sum(W[i] for i in k)+PATH_BONUS*sep)
     # weakest-link rule: a scary route can't be rescued by cheap parking and coffee
     return base*min(1,.45+.55*s['stress']/60)*min(1,.35+.65*s['distance']/50)*stay
 def hours(v):
@@ -327,7 +336,7 @@ for i,q in CFG.get('additions',{}).items():
 for i,t,p,xy in camps:
     x,y=np.mean(p,0)
     if CFG.get('overrides',{}).get(i,{}).get('exclude'): skipped['ruled out by a checked source']+=1; continue
-    if re.search(r'\b[Ss]ite \d|[Gg]roup|[Yy]outh|[Pp]rimitive|[Bb]ackcountry|Yurt|Children|Staff|Check-in|YMCA|YWCA|BSA|Scout|JCC|Private|Air Force|Settlement Camp|Entrance|Day Camp|Summer Camp|Rentals|Trailer (Park|Court)|Mobile Home|Bible|Methodist|Baptist|Lutheran|Presbyterian|Christian|Catholic|Church|Salvation Army|^\W*\w{1,2}\W*$',t.get('name','')) or not t.get('name'): skipped['camp: single site, group or unnamed']+=1; continue
+    if re.search(r'\b[Ss]ite \d|[Gg]roup|[Yy]outh|[Pp]rimitive|[Bb]ackcountry|Yurt|Children|Staff|Check-in|YMCA|YWCA|BSA|Scout|JCC|Private|Air Force|Settlement Camp|Entrance|Day Camp\b|Summer Camp\b|Trailer (Park|Court)|Mobile Home|Bible|Methodist|Baptist|Lutheran|Presbyterian|Christian|Catholic|Church|Salvation Army|^\W*\w{1,2}\W*$',t.get('name','')) or not t.get('name') or ('Rentals' in t['name'] and not re.search(r'\bRV\b|Camp',t['name'])): skipped['camp: single site, group or unnamed']+=1; continue
     if t.get('access') in('private','no') or t.get('group_only')=='yes' or t.get('scout')=='yes' or t.get('backcountry')=='yes': skipped['camp: private or group']+=1; continue
     rv=t.get('tourism')=='caravan_site' or t.get('caravans') not in(None,'no') or t.get('motorhome') not in(None,'no') or t.get('power_supply') not in(None,'no') or bool(re.search(r'\bRV\b|KOA',t.get('name','')))
     if t.get('caravans')=='no' and not re.search(r'\bRV\b',t.get('name','')): skipped['camp: no RVs']+=1; continue
@@ -364,6 +373,9 @@ for o in res:
     d=next((k for k in kept if k['kind']==o['kind'] and (math.hypot(k['x']-o['x'],k['y']-o['y'])<(250 if o['kind']=='car' else 300) or (k['park'] and k['park']!='a park' and k['park']==o['park'] and math.hypot(k['x']-o['x'],k['y']-o['y'])<1600)) and k['incore']==o['incore']),None)
     if d: d['also']=d.get('also',0)+1; continue
     kept.append(o)
+# added after the choice between neighbouring lots, so a small bonus never swaps which one is listed
+for o in kept: o['total']=total(o['s'],W,o['stay'],o['sep'])
+kept.sort(key=lambda o:-o['total'])
 print('skipped',dict(skipped)); print('candidates',len(res),'kept',len(kept))
 for K in('car','rv'):
     print('==',K)

@@ -11,7 +11,8 @@ const PARTS = [
 const LEVELS = ['Ignore', 'A little', 'Normal', 'A lot'];
 const FACTOR = [0, 0.5, 1, 2.5];
 
-// Same formula as the scoring test: a weighted average, then limits that keep cheap parking
+const PATH_BONUS = 3; // points for a ride that is all separated bike path or lane; the "Calm streets" slider scales it
+// Same formula as the scoring test: a weighted average plus the path bonus, then limits that keep cheap parking
 // from rescuing a stressful ride, a very long ride or a short parking time limit. Sliders change the weights, never the limits.
 function formula(spot, levels, table) {
   let sum = 0, weight = 0;
@@ -23,7 +24,8 @@ function formula(spot, levels, table) {
   }
   if (!weight) return null;
   const { stress = 100, distance = 100 } = spot.parts;
-  return sum / weight * Math.min(1, .45 + .55 * stress / 60) * Math.min(1, .35 + .65 * distance / 50) * (spot.stay_factor ?? 1);
+  const base = Math.min(100, sum / weight + PATH_BONUS * FACTOR[levels.stress] * (spot.separated_pct || 0) / 100);
+  return base * Math.min(1, .45 + .55 * stress / 60) * Math.min(1, .35 + .65 * distance / 50) * (spot.stay_factor ?? 1);
 }
 function scoreSpot(spot, levels, weights) {
   if (PARTS.every(([k]) => levels[k] === 2)) return spot.score; // untouched sliders: the tested score itself
