@@ -7,6 +7,7 @@ The app itself is in `docs/`. It is plain HTML, CSS and JavaScript with no build
 - `docs/cities/` holds two files per city: the scored spots and a simple background map.
 - `docs/score.js` is how the "What matters" sliders change a score.
 - `docs/style.css` has every colour at the top.
+- `docs/us.js` is the US map. Its scores come from `docs/cities/best.json`: run `python3 tools/best.py` whenever city files change. State lines are the US Census Bureau's, packaged by [us-atlas](https://github.com/topojson/us-atlas).
 - `docs/feedback.js` is the "Have you been here?" ratings and problem reports. Answers go to a Cloud Firestore database, and `firebase/firestore.rules` says what it accepts. The web key in that file is meant to be public.
 - `docs/cities/index.json` is the city list the app searches.
 - `tools/` builds the city files. Add a line to `tools/cities.csv`, cut the city out of OpenStreetMap data (`python tools/batch.py WORK boxes` writes the cutting list for `osmium extract`, four cities at a time to save memory. For many cities, cut a region first and the cities from that), then run `python tools/batch.py WORK 2` and `python tools/index.py`.

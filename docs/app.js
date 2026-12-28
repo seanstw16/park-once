@@ -9,6 +9,7 @@ const statusOf = c => c.checked ? 'Scores have had one round of local checks.' :
 const openOf = s => s.verified ? 'A published source confirms visitors can use this one.' : s.kind === 'camp' ? 'Not verified. Check with the campground before you go.' : 'Not verified. The map suggests anyone can park here, but nobody has confirmed it, so check the signs.';
 const normal = () => Object.fromEntries(PARTS.map(p => [p[0], 2]));
 const S = { city: 'nashville', kind: 'parking', levels: normal(), free: false, savedOnly: false, saved: [] };
+let firstVisit = true; try { firstVisit = !localStorage.getItem(KEY); } catch {}
 try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(S, o, { levels: { ...normal(), ...o.levels } }); } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
@@ -142,7 +143,8 @@ function drawSpot(s) {
 }
 let scrollAt = 0, from = 'home';
 function show() {
-  if (!city) return;
+  if (location.hash === '#us') return showUS();
+  $('usview').hidden = true; if (!city) return void (CITIES[S.city] && load(S.city));
   const h = location.hash.slice(1), s = city.spots.find(x => hashOf(x) === h), was = open; open = s || null;
   if (!$('listview').hidden && !was) scrollAt = $('panel').scrollTop;
   const view = s ? 'spot' : h === 'map' || h === 'list' ? h : 'home'; if (!s) from = view;
@@ -151,6 +153,37 @@ function show() {
   $('toggle').textContent = view === 'map' ? 'Show the list' : 'Show on a map';
   drawList(); if (s) { drawSpot(s); $('panel').scrollTop = 0; } else $('panel').scrollTop = view === 'list' ? scrollAt : 0;
   const p = view === 'home' ? drawHome() : s; drawRoute(p); fit(p);
+}
+// The US map opens first for new visitors. Everyone else starts in the city they looked at last.
+let us = null, best = null;
+async function showUS() {
+  document.body.dataset.view = 'us'; for (const v of ['homeview', 'listview', 'spotview', 'peek']) $(v).hidden = true;
+  $('usview').hidden = false; $('uscard').hidden = true; $('usback').hidden = !city;
+  const camp = S.kind === 'camp'; $('usswap').textContent = camp ? 'I have a car' : 'I have an RV';
+  $('ushelp').textContent = `Each number is the best ${camp ? 'campground' : 'parking'} score in that city, out of 100. Tap a city, or tap a state to zoom in.`;
+  try { best ||= await get('cities/best.json'); } catch (e) { console.error(e); $('ushelp').textContent = 'The scores did not load. Check your connection and reload the page.'; return; }
+  if (location.hash !== '#us') return;
+  us ||= usMap({ cities: CITIES, best, kind: () => S.kind, css, pick: cityCard, inView: cityRows }); us.clear(); us.shown();
+}
+// The cities on the visible part of the map, best score first.
+function cityRows(all) {
+  const what = S.kind === 'camp' ? 'campgrounds' : 'parking', shown = all.slice(0, 100);
+  $('uscount').textContent = all.length ? `Best ${what} in view` : 'No cities in view';
+  $('uscities').replaceChildren(...shown.map(({ c, top }) => {
+    const li = el('li'), b = el('button', 'row usline'), t = el('span'); b.type = 'button';
+    t.append(el('strong', '', `${c.name}, ${c.state}`), el('small', '', top[1])); b.append(el('b', '', top[0]), t);
+    b.onclick = () => us.choose(c.id); li.append(b); return li;
+  }));
+  if (all.length > shown.length) $('uscities').append(el('li', 'msg', `${all.length - shown.length} more. Zoom in to see them.`));
+  $('uslist').scrollTop = 0;
+}
+function cityCard(id) {
+  const box = $('uscard'); box.hidden = !id; if (!id) return;
+  const c = CITIES[id], [n, name, count] = best[id][S.kind], what = S.kind === 'camp' ? 'campground' : 'parking spot', b = el('button', 'go main', `Open ${c.name}`), t = el('div');
+  t.append(el('strong', '', `${c.name}, ${c.state}`), el('span', '', `Best of ${count} ${what}${count === 1 ? '' : 's'}: ${name}`)); b.type = 'button';
+  if (PARTS.some(([k]) => S.levels[k] !== 2)) t.append(el('span', '', 'This score leaves out your What matters settings.'));
+  b.onclick = async () => { b.textContent = 'Opening'; if (!await load(id)) { b.textContent = 'No connection. Try again'; } };
+  box.replaceChildren(el('b', '', n), t, b);
 }
 // Phone location. Used only on this device to draw a dot and give a distance; it is never sent anywhere.
 let me = null, meDot = null;
@@ -221,7 +254,9 @@ async function load(id) {
   try {
     const c = await get(`cities/${id}.json`); if (mine !== turn) return;
     if (c.encoded) for (const s of c.spots) for (const r of s.route) r.p = decode(r.p);
-    if (city) { history.replaceState(null, '', '#home'); at = 0; scrollAt = 0; }
+    if (location.hash === '#us') history.pushState(null, '', '#home'); // the back button returns to the US map
+    else if (city) history.replaceState(null, '', '#home');
+    at = 0; scrollAt = 0;
     dropMap(); city = c; open = null; S.city = id; keep();
     $('credit').textContent = statusOf(CITIES[id]) + ' Places and streets come from OpenStreetMap and Overture Maps. Check signs before you leave the car.';
     show();
@@ -229,26 +264,35 @@ async function load(id) {
     console.error(e); if (mine !== turn) return;
     const msg = `The ${CITIES[id].name} data did not load. Check your connection and try again.`;
     $('cityname').textContent = CITIES[city ? S.city : id].name; $('pblurb').textContent = msg; $('toggle').disabled = !map;
+    if (location.hash === '#us') $('ushelp').textContent = msg;
     if (!city) { $('ptitle').textContent = 'No connection'; $('list').replaceChildren(el('li', 'msg', msg)); }
-    return;
+    return false;
   }
-  try { const b = await get(`cities/${id}-map.json`); if (mine !== turn) return; if (b.encoded) for (const k in b) if (Array.isArray(b[k])) b[k] = b[k].map(x => Array.isArray(x) ? x.map(decode) : decode(x)); buildMap(b); $('toggle').disabled = false; show(); }
-  catch (e) { console.error(e); if (mine === turn) $('toggle').textContent = 'The map did not load'; }
+  get(`cities/${id}-map.json`)
+    .then(b => { if (mine !== turn) return; if (b.encoded) for (const k in b) if (Array.isArray(b[k])) b[k] = b[k].map(x => Array.isArray(x) ? x.map(decode) : decode(x)); buildMap(b); $('toggle').disabled = false; if (location.hash !== '#us') show(); })
+    .catch(e => { console.error(e); if (mine === turn) $('toggle').textContent = 'The map did not load'; });
+  return true;
 }
 function listCities() {
   const plain = t => t.toLowerCase().replace(/[.,']/g, '').replace(/\bsaint\b/g, 'st').replace(/\s+/g, ' ').trim(); // so "Saint Louis" and "st louis, mo" both find St. Louis
   const q = plain($('citysearch').value), hit = Object.entries(CITIES).filter(([, c]) => plain(`${c.name} ${c.state}`).includes(q) || plain(c.stateName || '').startsWith(q) || plain(`${c.name} ${c.stateName || ''}`).includes(q));
   $('cities').replaceChildren(...hit.map(([id, c]) => {
     const b = el('button', 'go', `${c.name}, ${c.state}`); b.type = 'button'; b.setAttribute('aria-current', id === S.city);
-    b.onclick = () => { $('citybox').close(); if (!city || id !== S.city) load(id); }; return b;
+    b.onclick = () => { $('citybox').close(); if (!city || id !== S.city) load(id); else if (location.hash === '#us') location.hash = 'home'; }; return b;
   }));
   if (!hit.length) $('cities').append(el('p', 'sub', 'That city is not in the app yet.'));
 }
 $('citysearch').oninput = listCities;
-$('cityname').onclick = () => { $('citysearch').value = ''; listCities(); $('citybox').showModal(); };
+const cityBox = () => { $('cityus').hidden = location.hash === '#us'; $('citysearch').value = ''; listCities(); $('citybox').showModal(); };
+$('cityname').onclick = $('ussearch').onclick = cityBox;
+$('cityus').onclick = () => $('citybox').close();
+$('usswap').onclick = () => { S.kind = S.kind === 'camp' ? 'parking' : 'camp'; at = 0; keep(); showUS(); };
+for (const b of $('usregions').children) b.onclick = () => { us?.go(b.textContent); };
 $('citybox').onclick = e => { if (e.target === $('citybox')) $('citybox').close(); };
 $('cityclose').onclick = () => $('citybox').close();
 get('cities/index.json').then(list => {
-  CITIES = Object.fromEntries(list.map(c => [c.id, c])); if (!Object.hasOwn(CITIES, S.city)) S.city = 'nashville'; load(S.city);
+  CITIES = Object.fromEntries(list.map(c => [c.id, c])); if (!Object.hasOwn(CITIES, S.city)) S.city = 'nashville';
+  if (firstVisit && !location.hash) history.replaceState(null, '', '#us');
+  show();
 }).catch(e => { console.error(e); $('ptitle').textContent = 'No connection'; $('pblurb').textContent = 'The city list did not load. Check your connection and try again.'; });
 }

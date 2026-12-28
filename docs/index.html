@@ -23,7 +23,7 @@
       <div><h1 id="ptitle">Finding a good spot</h1><p id="pblurb"></p></div>
       <div id="pfacts"></div>
       <div class="acts"><a class="go sun" id="psee" href="#list">See the ride</a><button class="go ghost" id="pnext">Show me another spot</button>
-      <a class="plain" id="pall" href="#list">Compare every spot</a></div>
+      <div class="links"><a class="plain" id="pall" href="#list">Compare every spot</a><a class="plain" href="#us">US map</a></div></div>
       <p id="pnote"></p>
     </div>
   </section>
@@ -50,13 +50,25 @@
   </section>
   <section id="spotview" hidden></section>
 </main>
+<section id="usview" hidden>
+  <header class="ushead">
+    <div><a class="round" id="usback" href="#home" aria-label="Back to your city" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Park once, bike the rest</h1></div>
+    <p id="ushelp"></p>
+    <div class="usrow"><button class="pill white" id="ussearch" aria-haspopup="dialog">Find a city</button><button class="pill teal" id="usswap">I have an RV</button></div>
+  </header>
+  <div id="uswrap"><div id="usmapbox"><div id="usmap" role="application" aria-label="Map of US cities"></div>
+    <div id="usregions" role="group" aria-label="Jump to"><button>Lower 48</button><button>Alaska</button><button>Hawaii</button></div></div>
+    <div id="uslist"><h2 id="uscount"></h2><ol id="uscities"></ol></div>
+    <div id="uscard" role="status" hidden></div></div>
+</section>
 <div id="mapwrap"><div id="map" role="application" aria-label="Map of ranked spots"></div><div id="peek" hidden></div></div>
-<dialog id="citybox" aria-labelledby="cityhead"><h2 id="cityhead">Where are you headed?</h2><input id="citysearch" type="search" placeholder="City or state" aria-label="Search for a city or state" autocomplete="off"><div id="cities"></div><button class="plain" id="cityclose" type="button">Cancel</button></dialog>
+<dialog id="citybox" aria-labelledby="cityhead"><h2 id="cityhead">Where are you headed?</h2><input id="citysearch" type="search" placeholder="City or state" aria-label="Search for a city or state" autocomplete="off"><a class="go sun" id="cityus" href="#us">Explore the US map</a><div id="cities"></div><button class="plain" id="cityclose" type="button">Cancel</button></dialog>
 <nav id="bar"><button id="toggle">Show on a map</button></nav>
 <script src="leaflet.js"></script>
 <script src="art.js"></script>
 <script src="score.js"></script>
 <script src="feedback.js"></script>
+<script src="us.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
