@@ -38,7 +38,7 @@ function drawHome() {
 const feeOf = s => { const n = s.fee_note; return n && n !== 'Unknown' ? n : { free: 'Free', paid: 'Paid' }[s.fee] || 'Cost unknown'; };
 const limitOf = s => s.max_stay_h ? `${s.max_stay_h}-hour limit` : '';
 const isFree = s => /^(probably )?free/i.test(feeOf(s));
-const feeLong = s => { const f = feeOf(s); return /^probably/i.test(f) ? f + '. That is our guess, not a map fact.' : /^about/i.test(f) ? f + '. Check the sign for the current price.' : f === 'Fee' ? 'There is a fee. Check the campground for the price.' : f === 'Cost unknown' ? 'Not in the map data.' : f + ', according to the map.'; };
+const feeLong = s => { const f = feeOf(s); return /^probably/i.test(f) ? f + '. That is our guess, not a map fact.' : /^about/i.test(f) ? f + '. Check the sign for the current price.' : /^park entry/i.test(f) ? 'The park may charge at the gate.' : f === 'Fee' ? 'There is a fee. Check the campground for the price.' : f === 'Cost unknown' ? 'Not in the map data.' : f + ', according to the map.'; };
 const hashOf = s => 'spot-' + s.id.replace(/[^a-z0-9]+/gi, '-');
 const miles = pts => { let t = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; t += Math.hypot((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180) * 69.17, (b[1] - a[1]) * 69); } return t; };
 // Ride pieces from the spot to downtown: share of length and calm or busy.
@@ -74,7 +74,7 @@ function drawList() {
 }
 function drawPins(r) {
   if (!map) return; pins.clearLayers();
-  const show = open && !r.some(x => x.s === open) ? [...r, { s: open, n: scoreSpot(open, S.levels, city.weights) }] : r;
+  const show = open && !r.slice(0, 100).some(x => x.s === open) ? [...r.slice(0, 100), { s: open, n: scoreSpot(open, S.levels, city.weights) }] : r.slice(0, 100); // big cities have hundreds of lots; the list still shows them all
   show.forEach((x, i) => {
     const on = x.s === open, z = on ? 40 : 34;
     const h = el('div', 'pin' + (on ? ' on' : ''), x.n ?? '–'); h.style.width = h.style.height = z + 'px';

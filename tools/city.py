@@ -3,6 +3,7 @@ Usage: python city.py data scores.json ../docs/cities nashville
 Scores are never changed here:
 this only adds street names, an elevation profile, coffee counts and a map cut to fit the rides. Rerun when the scores change."""
 import json, math, os, re, sys, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np, shapely
 import pyarrow.parquet as pq, pyarrow.compute as pc
 from PIL import Image
@@ -20,6 +21,12 @@ def elev(lon,lat):
     return cache[k][int((y-k[1])*256),int((x-k[0])*256)]*3.28084
 
 doc=json.load(open(SRC)); S=doc['spots']
+def fetch(k):
+    p=f'{D}/t_{k[0]}_{k[1]}.png'
+    if os.path.exists(p): return
+    b=urllib.request.urlopen(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{k[0]}/{k[1]}.png',timeout=60).read(); open(p,'wb').write(b)
+def tile(lon,lat): n=2**Z; return int((lon+180)/360*n),int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
+with ThreadPoolExecutor(16) as ex: list(ex.map(fetch,{tile(*q) for s in S for r in s['route'] for q in r['p']}))
 KX=math.cos(math.radians(doc['core']['center'][1]))*69.172; KY=69.0   # miles per degree
 notes=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'notes.json')))
 for s in S:

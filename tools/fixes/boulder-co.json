@@ -1,0 +1,14 @@
+{
+ "overrides": {
+  "w88716077": {
+   "exclude": true,
+   "rule": "RTD park-and-rides are for transit passengers only; other cars can be towed",
+   "source": "https://www.rtd-denver.com/how-to-ride/parking"
+  },
+  "r19709362": {
+   "exclude": true,
+   "rule": "RTD park-and-rides are for transit passengers only; other cars can be towed",
+   "source": "https://www.rtd-denver.com/how-to-ride/parking"
+  }
+ }
+}

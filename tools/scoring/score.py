@@ -1,6 +1,6 @@
 """Score every public lot and campground for one city. Usage: score.py city.pkl elevation_dir config.json results.pkl
 Everything city-specific is in the config; the rules below are the same for any city."""
-import sys,os,pickle,json,math,re,collections,gzip,urllib.request,urllib.error
+import sys,os,array,pickle,json,math,re,collections,gzip,urllib.request,urllib.error
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.sparse import csr_matrix
@@ -85,7 +85,9 @@ def nid(r,lo,la):
 NL=collections.Counter()
 for w,t,c in D['ways']:
     if t['highway'] in('residential','unclassified') and t.get('name'): NL[t['name']]+=sum(math.hypot(*(np.subtract(P(*a[1:]),P(*b[1:])))) for a,b in zip(c,c[1:]))
-E={}   # (u,v)->(cost,len,lts,kind,unpaved,climb,wayname)
+# one entry per direction of every street piece, kept in flat arrays because a big metro has over ten million of them
+KIND=['walk','stairs','path','lot','street','protected','lane','road']; KI={k:i for i,k in enumerate(KIND)}
+cols=dict(u='i',v='i',cost='d',L='d',lts='b',kind='b',unp='b',up='d',way='q',down='d'); A={k:array.array(c) for k,c in cols.items()}
 major=collections.defaultdict(int); segs=[]
 for w,t,c in D['ways']:
     if w in closed: continue
@@ -120,11 +122,19 @@ for w,t,c in D['ways']:
             for r,k in((c[i+1][0] if a==u else c[i][0],0),):
                 if major.get(r) and lts<3 and r not in D['sig']: cost+=60*(major[r]-1)
                 if r in D['blocked']: cost+=1e5
-            e=(cost,L,lts,'walk' if push else kind,unp,up,w,max(0,-g))
-            if (a,b) not in E or E[(a,b)][0]>cost: E[(a,b)]=e
-N=len(XY); XY=np.array(XY)
+            for k,x in zip(cols,(a,b,cost,L,lts,KI['walk' if push else kind],unp,up,w,max(0,-g))): A[k].append(x)
+N=len(XY); XY=np.array(XY); LL=None; idx=None
+A={k:np.array(x) for k,x in A.items()}; key=A['u'].astype('i8')*N+A['v']
+o=np.lexsort((A['cost'],key)); first=np.ones(len(o),bool); first[1:]=key[o][1:]!=key[o][:-1]; o=o[first]   # keep the cheapest of any doubled pieces
+key=key[o]; A={k:x[o] for k,x in A.items()}; del o,first
+EK,EA=key,A
+class Edges:   # E[(u,v)] -> (cost, length, stress, kind, unpaved, climb, way, descent)
+    def __len__(s): return len(EK)
+    def __getitem__(s,q):
+        i=np.searchsorted(EK,q[0]*N+q[1]); return (EA['cost'][i].item(),EA['L'][i].item(),EA['lts'][i].item(),KIND[EA['kind'][i]],bool(EA['unp'][i]),EA['up'][i].item(),EA['way'][i].item(),EA['down'][i].item())
+E=Edges()
 print('network nodes',N,'edges',len(E))
-keys=np.array(list(E)); G=csr_matrix((np.array([e[0] for e in E.values()]),(keys[:,0],keys[:,1])),shape=(N,N))
+G=csr_matrix((A['cost'],(A['u'],A['v'])),shape=(N,N))
 from scipy.sparse.csgraph import connected_components
 nc,lab=connected_components(G,directed=True,connection='strong'); big=np.argmax(np.bincount(lab)); good=np.where(lab==big)[0]
 T=cKDTree(XY[good]); near=lambda p:(lambda d,i:(float(d),int(good[i])))(*T.query(p))
@@ -164,7 +174,9 @@ def find_cores(th,least=5):
         ii,jj=np.where(m); w=walk[m]; cx,cy=x0+(np.average(jj,weights=w)+.5)*S,y0+(np.average(ii,weights=w)+.5)*S
         cs.append(dict(id=q,cells=int(m.sum()),area_mi2=float(m.sum()*S*S/MI**2),mass=float((f+cf+sh+si)[m].sum()),x=cx,y=cy,peak=float(w.max())))
     cs.sort(key=lambda c:-c['mass']); return lb,cs
-central=lambda cs:next((c for c in cs if math.hypot(c['x'],c['y'])<4000),None)   # biggest core near the chosen city center
+def central(cs):   # the biggest core near the city center, where a mall a mile away counts for half as much
+    cs=[c for c in cs if math.hypot(c['x'],c['y'])<4000]
+    return max(cs,key=lambda c:c['mass']*math.exp(-math.hypot(c['x'],c['y'])/1500),default=None)
 TH=CFG.get('core_threshold',62); lb,cores=find_cores(TH); main=central(cores)
 # a small town has no block that reaches the usual mark, so lower it until its main street shows up
 while main is None and TH>16: TH-=6; lb,cores=find_cores(TH,3); main=central(cores)
@@ -173,7 +185,8 @@ cores.remove(main); cores.insert(0,main); CORE=lb==main['id']
 # in a big, dense city the core can cover most of town; keep the busiest part, small enough to walk across
 CAP=CFG.get('core_cap_cells',300)
 if main['cells']>CAP:
-    busy=np.where(CORE,gaussian_filter((f+cf+sh+si)*CORE,4),-1); ii,jj=np.where(CORE); pi,pj=np.unravel_index(busy.argmax(),busy.shape)
+    gy,gx=np.mgrid[:ny,:nx]; off=np.hypot(x0+(gx+.5)*S,y0+(gy+.5)*S)   # distance from the city center, so Boston means downtown and not Back Bay
+    busy=np.where(CORE,gaussian_filter((f+cf+sh+si)*CORE,4)*np.exp(-off/1000),-1); ii,jj=np.where(CORE); pi,pj=np.unravel_index(busy.argmax(),busy.shape)
     keep=np.argsort((ii-pi)**2+(jj-pj)**2)[:CAP]; CORE=np.zeros_like(CORE); CORE[ii[keep],jj[keep]]=True
     part,_=label(CORE,structure=np.ones((3,3))); CORE=part==part[pi,pj]
     ii,jj=np.where(CORE); main.update(cells=int(CORE.sum()),area_mi2=float(CORE.sum()*S*S/MI**2),mass=float((f+cf+sh+si)[CORE].sum()),x=x0+(jj.mean()+.5)*S,y=y0+(ii.mean()+.5)*S,trimmed=True)
@@ -186,8 +199,8 @@ for c in cores[:14]:
 incore=np.array([CORE[grid(*p)] for p in XY])
 # arrive anywhere a street enters the core
 src=[i for i in good if incore[i]]
-H=N; Er=list(E.items())
-R=csr_matrix((np.concatenate([[e[0] for _,e in Er],np.full(len(src),1e-3)]),(np.concatenate([[k[1] for k,_ in Er],np.full(len(src),H)]),np.concatenate([[k[0] for k,_ in Er],src]))),shape=(N+1,N+1))
+H=N
+R=csr_matrix((np.concatenate([A['cost'],np.full(len(src),1e-3)]),(np.concatenate([A['v'],np.full(len(src),H)]),np.concatenate([A['u'],src]))),shape=(N+1,N+1))
 dist,pred=dijkstra(R,indices=H,return_predecessors=True)
 def route(a):
     p=[a]
@@ -263,11 +276,13 @@ def hours(v):
     m=re.match(r'(?:PT)?(\d+(?:\.\d+)?)\s*(h|hours?|hr|m|min|minutes?|d|days?)\b',str(v or ''),re.I)
     if not m: return None
     u=m[2][0].lower(); return float(m[1])*(1 if u=='h' else 1/60 if u=='m' else 24)
+ENTRY=re.compile(r'\b(State|National) (Park|Monument|Seashore|Recreation Area)\b'); FREE_ENTRY=('TN','PA','OH','KY','IL','MO','IA','AR')   # these states let visitors into state parks free
 PUBLIC=('yes','public','permissive'); out=[]; skipped=collections.Counter()
 for i,t,p,xy in lots:
     x,y=np.mean(p,0)
     if t.get('access') in('private','no','permit','residents','employees','customers','delivery','military','university','students'): skipped['marked private or customers only']+=1; continue
     if t.get('operator:type') in('religious','private','business','private_non_profit'): skipped['run by a private owner or church']+=1; continue
+    if re.search(r'cell ?phone|kiss.{1,5}ride|employee|staff|accessible|disabled|handicap',t.get('name',''),re.I): skipped['staff, disabled-only or waiting area']+=1; continue
     if t.get('parking') in('street_side','lane','on_kerb','half_on_kerb'): skipped['street-side bays']+=1; continue
     inc=bool(CORE[grid(x,y)]); pk=inpark(x,y); nm=t.get('name') or ''
     ov=CFG.get('overrides',{}).get(i)
@@ -278,17 +293,21 @@ for i,t,p,xy in lots:
     elif t.get('fee') not in(None,'no'): why='tagged with a fee'
     elif t.get('park_ride') not in(None,'no') : why='park and ride'
     elif pk: why='inside '+pk
-    elif re.search(r'\b(public|greenway|trailhead|library|metro|garage)\b',nm,re.I): why='name suggests public'
+    elif re.search(r'\b(public|greenway|trailhead|library|metro|municipal|park.?(n|and|&).?ride)\b',nm,re.I) or re.search(r'\b(city|county|town|village|parking authority)\b.*\b(garage|lot|parking)\b',nm,re.I): why='name suggests public'
     if not why: skipped['no sign it is public']+=1; continue
     a=area(p) if len(p)>3 else 0; cap=num(t.get('capacity')); est=cap or (int(a/32*num(t.get('building:levels') or t.get('levels') or '1') if t.get('parking')!='surface' else a/32) if a else None)
     if est is not None and est<8: skipped['fewer than about 8 spaces']+=1; continue
-    fee=t.get('fee')
+    fee=(ov or {}).get('fee') or t.get('fee')
+    if fee=='no' and t.get('fee:conditional','').startswith('yes'): fee='yes'   # free only outside posted hours
     if fee=='no': cost,cs='Free',100
     elif fee and fee!='no': cost,cs=('Paid, high-price area',0) if inc or dc<800 else ('Paid',30)
     elif SMALL and (inc or dc<600): cost,cs='Unknown',50
     elif inc or walk[grid(x,y)]>=max(TH,62) or dc<600 or t.get('parking') in('underground','multi-storey'): cost,cs='Probably paid',10
     elif pk: cost,cs='Probably free',85
     else: cost,cs='Unknown',50
+    # state and national parks often charge at the gate even when the lot itself is mapped as free
+    if ENTRY.search(pk or '') or ENTRY.search(nm):
+        if 'State' not in (pk or nm) or CFG.get('state') not in FREE_ENTRY: cost,cs='Park entry fee possible',min(cs,50)
     pr=(ov or {}).get('day_price')
     if pr is not None: cost,cs=('Free' if pr==0 else f'About ${pr} a day'),ramp(pr,[(0,100),(5,60),(10,30),(15,10),(20,0)])
     out.append(dict(kind='car',id=i,t=t,x=x,y=y,name=nm,park=pk,why=why,spaces=est,cost_label=cost,cs=cs,incore=inc,maxstay=hours((ov or {}).get('maxstay') or t.get('maxstay'))))
@@ -297,7 +316,7 @@ for i,q in CFG.get('additions',{}).items():
 for i,t,p,xy in camps:
     x,y=np.mean(p,0)
     if CFG.get('overrides',{}).get(i,{}).get('exclude'): skipped['ruled out by a checked source']+=1; continue
-    if re.search(r'\b[Ss]ite \d|[Gg]roup|[Yy]outh|[Pp]rimitive|Staff|Check-in',t.get('name','')) or not t.get('name'): skipped['camp: single site, group or unnamed']+=1; continue
+    if re.search(r'\b[Ss]ite \d|[Gg]roup|[Yy]outh|[Pp]rimitive|[Bb]ackcountry|Yurt|Staff|Check-in|YMCA|YWCA|BSA|Scout|JCC|Private|Air Force|Settlement Camp|Entrance|^\W*\w{1,2}\W*$',t.get('name','')) or not t.get('name'): skipped['camp: single site, group or unnamed']+=1; continue
     if t.get('access') in('private','no') or t.get('group_only')=='yes' or t.get('scout')=='yes' or t.get('backcountry')=='yes': skipped['camp: private or group']+=1; continue
     rv=t.get('tourism')=='caravan_site' or t.get('caravans') not in(None,'no') or t.get('motorhome') not in(None,'no') or t.get('power_supply') not in(None,'no') or bool(re.search(r'\bRV\b|KOA',t.get('name','')))
     if t.get('caravans')=='no' and not re.search(r'\bRV\b',t.get('name','')): skipped['camp: no RVs']+=1; continue
@@ -309,7 +328,12 @@ for o in out:
     if far>(12 if o['kind']=='car' else 25): skipped['too far in a straight line']+=1; continue
     e=evaluate(o['x'],o['y'],o['kind']=='rv')
     if not e: skipped['no bike route']+=1; continue
-    e['s']['cost']=o['cs']; o.update(e); o['stay']=min(1,o['maxstay']/4) if o.get('maxstay') else 1; o['total']=total(e['s'],W,o['stay']); o['lon'],o['lat']=o['x']/KX+lon0,o['y']/KY+lat0
+    e['s']['cost']=o['cs']; o.update(e); o['ride']=o['kind']=='car' and not(CFG.get('overrides',{}).get(o['id'],{}).get('verified')) and (o['t'].get('park_ride') not in(None,'no') or bool(re.search(r'park.{1,5}ride',o['name'],re.I)))
+    # many transit agencies tow cars from park-and-rides when the driver didn't take transit, so an unchecked one counts for less
+    o['stay']=(min(1,o['maxstay']/4) if o.get('maxstay') else 1)*(.8 if o['ride'] else 1)
+    # mappers often mark a store's own lot as open to everyone; with no name, owner or park to back that up, it counts for less
+    o['store']=o['kind']=='car' and o['why']=='tagged public' and not(o['ride'] or o['name'] or o['park'] or o['t'].get('operator') or o['t'].get('website') or o['t'].get('fee') not in(None,'no') or CFG.get('overrides',{}).get(o['id'],{}).get('verified') or o['id'] in CFG.get('trusted',[]))
+    o['stay']*=.85 if o['store'] else 1; o['total']=total(e['s'],W,o['stay']); o['lon'],o['lat']=o['x']/KX+lon0,o['y']/KY+lat0
     o['street']=street(o['x'],o['y']); res.append(o)
 lm=[(p[2],p[3],p[1]) for p in pois if p[1] and p[0] in('sight','food','coffee')]
 KL=cKDTree(np.array([(a,b) for a,b,_ in lm]))
@@ -317,8 +341,10 @@ for o in res:
     d,i=KL.query((o['x'],o['y'])); o['near']=lm[i][2] if d<200 else None
     q=lambda n:n if n!='a park' else None
     o['label']=o['name'] or (f"{q(o['park'])} lot" if o['park'] and q(o['park']) else f"Lot near {o['near']}" if o['near'] else f"Lot on {o['street']}" if o['street'] else 'Unnamed lot')
-    e=E; r_=o['route']; o['nospeed']=0
 res.sort(key=lambda o:-o['total'])
+one={}   # one place drawn as several pieces shares one id: keep its best piece
+for o in res: one.setdefault(o['id'],o)
+res=list(one.values())
 # neighbouring lots are one choice: keep the best within a short walk (same park or 250 m)
 kept=[]
 for o in res:
@@ -330,4 +356,5 @@ for K in('car','rv'):
     print('==',K)
     for n,o in enumerate([o for o in kept if o['kind']==K and not o['incore']][:45 if K=='car' else 30],1):
         print(n,round(o['total']),o['label'][:40],'|',o['park'],'|',o['street'],'|',o['why'][:22],o['cost_label'],o['spaces'],'core' if o['incore'] else '',f"{o['mi']:.1f}mi",o['lts'],f"up{o['up_ft']:.0f}",{k:round(v) for k,v in o['s'].items() if v is not None},f"{o['lat']:.4f},{o['lon']:.4f}",o['id'])
-pickle.dump(dict(kept=kept,cores=cores,XY=XY,LL=LL,segs=segs,CORE=CORE,x0=x0,y0=y0,S=S,E=E,pois=pois,skipped=skipped,walk=walk,W=W,res_n=len(res)),open(sys.argv[4],'wb'))
+used={(a,b):E[(a,b)] for o in kept for a,b in zip(o['route'],o['route'][1:])}   # only the street pieces some ride uses
+pickle.dump(dict(kept=kept,cores=cores,XY=XY,CORE=CORE,x0=x0,y0=y0,S=S,E=used,skipped=skipped),open(sys.argv[4],'wb'))
