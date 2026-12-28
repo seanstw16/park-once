@@ -13,9 +13,31 @@
 <link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-view="home">
+<body data-view="welcome">
+<section id="welcome">
+  <div class="hero">
+    <div id="heroart"></div>
+    <div class="herotext">
+      <h1>Park once. Bike the rest.</h1>
+      <p>Park Once finds a good place to leave your car or RV, so you can explore a city by bike or on foot.</p>
+      <div class="acts"><a class="go sun" href="#us">Explore the US map</a><button class="go ghost" id="wfind" aria-haspopup="dialog">Find a city</button>
+      <a class="plain" id="wback" href="#home" hidden></a></div>
+      <p id="wmsg" role="status"></p>
+    </div>
+  </div>
+  <div class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><h3>Pick a city</h3><p><span id="wcount">Hundreds of US cities</span>, from the biggest to small bike and RV towns.</p></li>
+      <li><h3>Compare places to park or camp</h3><p>Each one gets a score out of 100 for the bike ride into downtown. Calm streets count the most, then distance, cost, hills and food nearby.</p></li>
+      <li><h3>Park and ride</h3><p>See the route, the hills and the busy stretches, then get driving directions to the spot.</p></li>
+    </ol>
+    <div class="note"><strong>Check the signs when you arrive.</strong> The spots come from open map data, and most haven't been confirmed as open to the public. If one is wrong, you can report it on its page.</div>
+    <p class="sub">Free to use, with no account.</p>
+  </div>
+</section>
 <main id="panel">
-  <section id="homeview">
+  <section id="homeview" hidden>
     <div id="scene"><div id="art"></div>
       <div class="over"><button class="pill white" id="cityname" aria-haspopup="dialog">Loading</button><button class="pill teal" id="swap">I have an RV</button></div>
     </div>
@@ -23,7 +45,7 @@
       <div><h1 id="ptitle">Finding a good spot</h1><p id="pblurb"></p></div>
       <div id="pfacts"></div>
       <div class="acts"><a class="go sun" id="psee" href="#list">See the ride</a><button class="go ghost" id="pnext">Show me another spot</button>
-      <div class="links"><a class="plain" id="pall" href="#list">Compare every spot</a><a class="plain" href="#us">US map</a></div></div>
+      <div class="links"><a class="plain" id="pall" href="#list">Compare every spot</a><a class="plain" href="#us">US map</a><a class="plain" href="#">About</a></div></div>
       <p id="pnote"></p>
     </div>
   </section>
@@ -52,7 +74,7 @@
 </main>
 <section id="usview" hidden>
   <header class="ushead">
-    <div><a class="round" id="usback" href="#home" aria-label="Back to your city" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Park once, bike the rest</h1></div>
+    <div><a class="round" id="usback" href="#" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Pick a city to explore</h1></div>
     <p id="ushelp"></p>
     <div class="usrow"><button class="pill white" id="ussearch" aria-haspopup="dialog">Find a city</button><button class="pill teal" id="usswap">I have an RV</button></div>
   </header>
