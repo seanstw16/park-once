@@ -13,3 +13,359 @@ portland-or,Portland,OR,45.5190,-122.6780
 boulder-co,Boulder,CO,40.0176,-105.2797
 moab-ut,Moab,UT,38.5733,-109.5498
 traverse-city-mi,Traverse City,MI,44.7631,-85.6206
+new-york-ny,New York,NY,40.7127,-74.006
+los-angeles-ca,Los Angeles,CA,34.0537,-118.2428
+chicago-il,Chicago,IL,41.8756,-87.6244
+houston-tx,Houston,TX,29.7589,-95.3677
+phoenix-az,Phoenix,AZ,33.4484,-112.0741
+san-antonio-tx,San Antonio,TX,29.4246,-98.4951
+san-diego-ca,San Diego,CA,32.7157,-117.1638
+dallas-tx,Dallas,TX,32.7763,-96.7969
+san-jose-ca,San Jose,CA,37.3362,-121.8906
+fort-worth-tx,Fort Worth,TX,32.7532,-97.3327
+austin-tx,Austin,TX,30.2649,-97.7474
+columbus-oh,Columbus,OH,39.9623,-83.0007
+indianapolis-in,Indianapolis,IN,39.7683,-86.1584
+charlotte-nc,Charlotte,NC,35.2272,-80.8431
+seattle-wa,Seattle,WA,47.6038,-122.3301
+denver-co,Denver,CO,39.7392,-104.9849
+oklahoma-city-ok,Oklahoma City,OK,35.473,-97.5171
+las-vegas-nv,Las Vegas,NV,36.1674,-115.1484
+el-paso-tx,El Paso,TX,31.7601,-106.487
+detroit-mi,Detroit,MI,42.3316,-83.0466
+washington-dc,Washington,DC,38.8951,-77.0364
+memphis-tn,Memphis,TN,35.146,-90.0518
+louisville-ky,Louisville,KY,38.2542,-85.7594
+baltimore-md,Baltimore,MD,39.2909,-76.6108
+milwaukee-wi,Milwaukee,WI,43.0386,-87.9091
+albuquerque-nm,Albuquerque,NM,35.0841,-106.651
+tucson-az,Tucson,AZ,32.2229,-110.9748
+fresno-ca,Fresno,CA,36.7394,-119.7848
+mesa-az,Mesa,AZ,33.4156,-111.8303
+kansas-city-mo,Kansas City,MO,39.1001,-94.5781
+atlanta-ga,Atlanta,GA,33.7545,-84.3898
+raleigh-nc,Raleigh,NC,35.7804,-78.6391
+sacramento-ca,Sacramento,CA,38.5811,-121.4939
+omaha-ne,Omaha,NE,41.2587,-95.9384
+colorado-springs-co,Colorado Springs,CO,38.834,-104.8253
+buffalo-ny,Buffalo,NY,42.8864,-78.8781
+long-beach-ca,Long Beach,CA,33.769,-118.1916
+virginia-beach-va,Virginia Beach,VA,36.8497,-75.9761
+miami-fl,Miami,FL,25.7742,-80.1936
+orlando-fl,Orlando,FL,28.5421,-81.379
+bakersfield-ca,Bakersfield,CA,35.3739,-119.0195
+tulsa-ok,Tulsa,OK,36.1563,-95.9928
+wichita-ks,Wichita,KS,37.6922,-97.3375
+new-orleans-la,New Orleans,LA,29.9575,-90.0629
+cleveland-oh,Cleveland,OH,41.4997,-81.6937
+anaheim-ca,Anaheim,CA,33.8348,-117.9117
+lexington-ky,Lexington,KY,38.0464,-84.497
+riverside-ca,Riverside,CA,33.9732,-117.3731
+corpus-christi-tx,Corpus Christi,TX,27.7961,-97.4041
+cincinnati-oh,Cincinnati,OH,39.1013,-84.5127
+greensboro-nc,Greensboro,NC,36.0726,-79.792
+pittsburgh-pa,Pittsburgh,PA,40.4407,-80.0026
+stockton-ca,Stockton,CA,37.9577,-121.2908
+lincoln-ne,Lincoln,NE,40.8089,-96.7078
+plano-tx,Plano,TX,33.0137,-96.6925
+reno-nv,Reno,NV,39.5262,-119.8127
+durham-nc,Durham,NC,35.9967,-78.9018
+st-louis-mo,St. Louis,MO,38.6254,-90.19
+toledo-oh,Toledo,OH,41.6529,-83.5378
+madison-wi,Madison,WI,43.0747,-89.3842
+lubbock-tx,Lubbock,TX,33.5856,-101.847
+laredo-tx,Laredo,TX,27.5025,-99.5061
+winston-salem-nc,Winston-Salem,NC,36.0998,-80.2441
+fort-wayne-in,Fort Wayne,IN,41.08,-85.1386
+boise-id,Boise,ID,43.6166,-116.2009
+spokane-wa,Spokane,WA,47.6572,-117.4235
+richmond-va,Richmond,VA,37.5385,-77.4343
+baton-rouge-la,Baton Rouge,LA,30.4494,-91.187
+tacoma-wa,Tacoma,WA,47.2558,-122.4419
+huntsville-al,Huntsville,AL,34.7298,-86.5859
+des-moines-ia,Des Moines,IA,41.5869,-93.6249
+rochester-ny,Rochester,NY,43.1573,-77.6152
+modesto-ca,Modesto,CA,37.6393,-120.9969
+oxnard-ca,Oxnard,CA,34.1975,-119.1790
+worcester-ma,Worcester,MA,42.2626,-71.8019
+fayetteville-nc,Fayetteville,NC,35.0526,-78.8783
+little-rock-ar,Little Rock,AR,34.7465,-92.2896
+augusta-ga,Augusta,GA,33.471,-81.9748
+birmingham-al,Birmingham,AL,33.5207,-86.8024
+montgomery-al,Montgomery,AL,32.3777,-86.3091
+amarillo-tx,Amarillo,TX,35.2073,-101.8371
+salt-lake-city-ut,Salt Lake City,UT,40.7596,-111.8868
+grand-rapids-mi,Grand Rapids,MI,42.9632,-85.6679
+tallahassee-fl,Tallahassee,FL,30.4381,-84.2809
+sioux-falls-sd,Sioux Falls,SD,43.5476,-96.7294
+knoxville-tn,Knoxville,TN,35.9604,-83.921
+columbus-ga,Columbus,GA,32.4611,-84.988
+akron-oh,Akron,OH,41.0831,-81.5185
+shreveport-la,Shreveport,LA,32.5135,-93.7478
+mobile-al,Mobile,AL,30.6913,-88.0438
+brownsville-tx,Brownsville,TX,25.9024,-97.4982
+clarksville-tn,Clarksville,TN,36.5278,-87.3589
+providence-ri,Providence,RI,41.824,-71.4128
+santa-rosa-ca,Santa Rosa,CA,38.4405,-122.7141
+oceanside-ca,Oceanside,CA,33.1959,-117.3795
+springfield-mo,Springfield,MO,37.2082,-93.2923
+fort-lauderdale-fl,Fort Lauderdale,FL,26.1223,-80.1434
+eugene-or,Eugene,OR,44.0505,-123.0951
+charleston-sc,Charleston,SC,32.7884,-79.9399
+salinas-ca,Salinas,CA,36.6744,-121.655
+dayton-oh,Dayton,OH,39.7589,-84.1916
+springfield-ma,Springfield,MA,42.1019,-72.5887
+salem-or,Salem,OR,44.9392,-123.0331
+jackson-ms,Jackson,MS,32.2999,-90.183
+macon-ga,Macon,GA,32.8407,-83.6324
+rockford-il,Rockford,IL,42.2714,-89.094
+syracuse-ny,Syracuse,NY,43.0481,-76.1474
+fort-collins-co,Fort Collins,CO,40.5872,-105.077
+savannah-ga,Savannah,GA,32.079,-81.0921
+mcallen-tx,McAllen,TX,26.2034,-98.2300
+columbia-sc,Columbia,SC,34.0008,-81.0352
+waco-tx,Waco,TX,31.5545,-97.1326
+cedar-rapids-ia,Cedar Rapids,IA,41.9759,-91.6704
+stamford-ct,Stamford,CT,41.0535,-73.5387
+visalia-ca,Visalia,CA,36.3302,-119.2921
+athens-ga,Athens,GA,33.9598,-83.3764
+topeka-ks,Topeka,KS,39.049,-95.6776
+columbia-mo,Columbia,MO,38.9519,-92.3337
+murfreesboro-tn,Murfreesboro,TN,35.846,-86.3921
+abilene-tx,Abilene,TX,32.4536,-99.7311
+hartford-ct,Hartford,CT,41.7662,-72.6733
+new-haven-ct,New Haven,CT,41.3082,-72.9251
+ann-arbor-mi,Ann Arbor,MI,42.2814,-83.7485
+lafayette-la,Lafayette,LA,30.2262,-92.0178
+college-station-tx,College Station,TX,30.6184,-96.3456
+allentown-pa,Allentown,PA,40.6023,-75.4716
+rochester-mn,Rochester,MN,44.0234,-92.463
+west-palm-beach-fl,West Palm Beach,FL,26.7154,-80.0533
+billings-mt,Billings,MT,45.7875,-108.4961
+las-cruces-nm,Las Cruces,NM,32.314,-106.7798
+gainesville-fl,Gainesville,FL,29.652,-82.325
+evansville-in,Evansville,IN,37.9705,-87.5716
+lowell-ma,Lowell,MA,42.6414,-71.3085
+provo-ut,Provo,UT,40.2337,-111.6587
+springfield-il,Springfield,IL,39.799,-89.644
+peoria-il,Peoria,IL,40.6939,-89.5891
+lansing-mi,Lansing,MI,42.7338,-84.5546
+pueblo-co,Pueblo,CO,38.264,-104.6142
+bend-or,Bend,OR,44.0582,-121.3153
+everett-wa,Everett,WA,47.9793,-122.2127
+manchester-nh,Manchester,NH,42.9956,-71.4548
+st-george-ut,St. George,UT,37.1082,-113.5833
+lakeland-fl,Lakeland,FL,28.0395,-81.9498
+clearwater-fl,Clearwater,FL,27.9659,-82.8001
+green-bay-wi,Green Bay,WI,44.5126,-88.0126
+tyler-tx,Tyler,TX,32.3513,-95.3011
+greeley-co,Greeley,CO,40.4233,-104.7091
+yuma-az,Yuma,AZ,32.721,-114.6203
+south-bend-in,South Bend,IN,41.6834,-86.25
+norman-ok,Norman,OK,35.2226,-97.4395
+davenport-ia,Davenport,IA,41.5225,-90.5756
+tuscaloosa-al,Tuscaloosa,AL,33.2096,-87.5675
+albany-ny,Albany,NY,42.6512,-73.755
+roanoke-va,Roanoke,VA,37.271,-79.9414
+yakima-wa,Yakima,WA,46.6016,-120.5108
+wilmington-nc,Wilmington,NC,34.2353,-77.9487
+lawrence-ks,Lawrence,KS,38.9719,-95.2359
+fayetteville-ar,Fayetteville,AR,36.0626,-94.1574
+new-bedford-ma,New Bedford,MA,41.6362,-70.9342
+frederick-md,Frederick,MD,39.4158,-77.4128
+erie-pa,Erie,PA,42.1295,-80.0853
+redding-ca,Redding,CA,40.5864,-122.3917
+bellingham-wa,Bellingham,WA,48.7544,-122.4788
+santa-barbara-ca,Santa Barbara,CA,34.4221,-119.7027
+santa-fe-nm,Santa Fe,NM,35.6876,-105.9385
+new-braunfels-tx,New Braunfels,TX,29.7028,-98.1257
+chico-ca,Chico,CA,39.7285,-121.8375
+fargo-nd,Fargo,ND,46.8772,-96.7898
+oakland-ca,Oakland,CA,37.8045,-122.2714
+berkeley-ca,Berkeley,CA,37.8708,-122.2729
+st-paul-mn,St. Paul,MN,44.9497,-93.0931
+norfolk-va,Norfolk,VA,36.8494,-76.29
+pasadena-ca,Pasadena,CA,34.1477,-118.1442
+ventura-ca,Ventura,CA,34.2783,-119.2932
+alexandria-va,Alexandria,VA,38.8051,-77.047
+santa-monica-ca,Santa Monica,CA,34.0195,-118.4912
+tempe-az,Tempe,AZ,33.4246,-111.9382
+scottsdale-az,Scottsdale,AZ,33.4936,-111.9261
+vancouver-wa,Vancouver,WA,45.6307,-122.6745
+cambridge-ma,Cambridge,MA,42.3656,-71.104
+anchorage-ak,Anchorage,AK,61.2163,-149.8949
+honolulu-hi,Honolulu,HI,21.3045,-157.8577
+asheville-nc,Asheville,NC,35.5954,-82.5508
+greenville-sc,Greenville,SC,34.8514,-82.3985
+davis-ca,Davis,CA,38.5436,-121.739
+santa-cruz-ca,Santa Cruz,CA,36.9744,-122.0295
+san-luis-obispo-ca,San Luis Obispo,CA,35.2828,-120.6596
+monterey-ca,Monterey,CA,36.6003,-121.8946
+sedona-az,Sedona,AZ,34.8689,-111.7614
+flagstaff-az,Flagstaff,AZ,35.1988,-111.6518
+prescott-az,Prescott,AZ,34.54,-112.4688
+durango-co,Durango,CO,37.2769,-107.8766
+grand-junction-co,Grand Junction,CO,39.0673,-108.5645
+fruita-co,Fruita,CO,39.1589,-108.7336
+salida-co,Salida,CO,38.5371,-105.991
+steamboat-springs-co,Steamboat Springs,CO,40.4848,-106.8317
+breckenridge-co,Breckenridge,CO,39.4829,-106.0465
+crested-butte-co,Crested Butte,CO,38.8698,-106.984
+aspen-co,Aspen,CO,39.1911,-106.8236
+glenwood-springs-co,Glenwood Springs,CO,39.5466,-107.3247
+estes-park-co,Estes Park,CO,40.3772,-105.5232
+golden-co,Golden,CO,39.7546,-105.2206
+buena-vista-co,Buena Vista,CO,38.8422,-106.1311
+telluride-co,Telluride,CO,37.9375,-107.8123
+jackson-wy,Jackson,WY,43.48,-110.7618
+cody-wy,Cody,WY,44.5263,-109.0564
+bozeman-mt,Bozeman,MT,45.6794,-111.044
+missoula-mt,Missoula,MT,46.8701,-113.9953
+whitefish-mt,Whitefish,MT,48.4108,-114.3346
+helena-mt,Helena,MT,46.5927,-112.0363
+coeur-dalene-id,Coeur d'Alene,ID,47.6743,-116.7812
+sandpoint-id,Sandpoint,ID,48.2761,-116.5488
+ketchum-id,Ketchum,ID,43.6807,-114.3637
+park-city-ut,Park City,UT,40.6461,-111.498
+springdale-ut,Springdale,UT,37.1889,-112.9986
+kanab-ut,Kanab,UT,37.0482,-112.5285
+hood-river-or,Hood River,OR,45.7088,-121.5124
+ashland-or,Ashland,OR,42.1972,-122.7154
+corvallis-or,Corvallis,OR,44.5646,-123.262
+astoria-or,Astoria,OR,46.1882,-123.832
+leavenworth-wa,Leavenworth,WA,47.5969,-120.6611
+port-townsend-wa,Port Townsend,WA,48.118,-122.7695
+olympia-wa,Olympia,WA,47.0451,-122.895
+walla-walla-wa,Walla Walla,WA,46.0667,-118.3393
+winthrop-wa,Winthrop,WA,48.4779,-120.1862
+bentonville-ar,Bentonville,AR,36.3729,-94.2088
+hot-springs-ar,Hot Springs,AR,34.5038,-93.0552
+eureka-springs-ar,Eureka Springs,AR,36.4001,-93.7392
+bardstown-ky,Bardstown,KY,37.8092,-85.4669
+franklin-tn,Franklin,TN,35.9252,-86.8689
+gatlinburg-tn,Gatlinburg,TN,35.7143,-83.5102
+johnson-city-tn,Johnson City,TN,36.3168,-82.3529
+damascus-va,Damascus,VA,36.635,-81.7888
+charlottesville-va,Charlottesville,VA,38.0293,-78.4767
+harrisonburg-va,Harrisonburg,VA,38.4493,-78.8689
+williamsburg-va,Williamsburg,VA,37.271,-76.7059
+staunton-va,Staunton,VA,38.1496,-79.0726
+fredericksburg-va,Fredericksburg,VA,38.3001,-77.4571
+brevard-nc,Brevard,NC,35.2334,-82.7343
+boone-nc,Boone,NC,36.2188,-81.684
+chapel-hill-nc,Chapel Hill,NC,35.9132,-79.0558
+carrboro-nc,Carrboro,NC,35.91,-79.0753
+beaufort-sc,Beaufort,SC,32.4316,-80.6698
+hilton-head-island-sc,Hilton Head Island,SC,32.1618,-80.7513
+myrtle-beach-sc,Myrtle Beach,SC,33.6956,-78.89
+st-augustine-fl,St. Augustine,FL,29.8947,-81.3145
+key-west-fl,Key West,FL,24.5548,-81.8021
+pensacola-fl,Pensacola,FL,30.4213,-87.2169
+panama-city-beach-fl,Panama City Beach,FL,30.1766,-85.8054
+naples-fl,Naples,FL,26.1422,-81.7943
+fort-myers-fl,Fort Myers,FL,26.6406,-81.8723
+dunedin-fl,Dunedin,FL,28.0117,-82.7894
+venice-fl,Venice,FL,27.0998,-82.4443
+winter-garden-fl,Winter Garden,FL,28.5657,-81.5857
+daytona-beach-fl,Daytona Beach,FL,29.2108,-81.0228
+delray-beach-fl,Delray Beach,FL,26.4615,-80.0728
+fernandina-beach-fl,Fernandina Beach,FL,30.6712,-81.463
+gulf-shores-al,Gulf Shores,AL,30.2711,-87.6894
+fairhope-al,Fairhope,AL,30.5232,-87.9028
+bay-st-louis-ms,Bay St. Louis,MS,30.3109,-89.3273
+oxford-ms,Oxford,MS,34.3664,-89.5188
+fredericksburg-tx,Fredericksburg,TX,30.2752,-98.872
+san-marcos-tx,San Marcos,TX,29.8826,-97.9406
+galveston-tx,Galveston,TX,29.3057,-94.7933
+taos-nm,Taos,NM,36.4072,-105.5733
+carson-city-nv,Carson City,NV,39.1663,-119.767
+south-lake-tahoe-ca,South Lake Tahoe,CA,38.9568,-119.9440
+truckee-ca,Truckee,CA,39.3279,-120.1836
+bishop-ca,Bishop,CA,37.3637,-118.3952
+mammoth-lakes-ca,Mammoth Lakes,CA,37.6433,-118.9669
+napa-ca,Napa,CA,38.2971,-122.2855
+sonoma-ca,Sonoma,CA,38.292,-122.4579
+healdsburg-ca,Healdsburg,CA,38.6107,-122.8701
+eureka-ca,Eureka,CA,40.8019,-124.1708
+palm-springs-ca,Palm Springs,CA,33.8246,-116.5403
+paso-robles-ca,Paso Robles,CA,35.6263,-120.6901
+rapid-city-sd,Rapid City,SD,44.0806,-103.228
+deadwood-sd,Deadwood,SD,44.3744,-103.7291
+spearfish-sd,Spearfish,SD,44.4894,-103.861
+bismarck-nd,Bismarck,ND,46.8083,-100.7837
+medora-nd,Medora,ND,46.9139,-103.5244
+duluth-mn,Duluth,MN,46.7838,-92.1053
+stillwater-mn,Stillwater,MN,45.0558,-92.8058
+lanesboro-mn,Lanesboro,MN,43.7208,-91.9768
+la-crosse-wi,La Crosse,WI,43.8123,-91.2514
+eau-claire-wi,Eau Claire,WI,44.8113,-91.4985
+bayfield-wi,Bayfield,WI,46.811,-90.8159
+sparta-wi,Sparta,WI,43.9441,-90.8108
+iowa-city-ia,Iowa City,IA,41.6613,-91.5299
+dubuque-ia,Dubuque,IA,42.5006,-90.6648
+decorah-ia,Decorah,IA,43.3042,-91.7859
+galena-il,Galena,IL,42.4157,-90.4295
+champaign-il,Champaign,IL,40.1165,-88.2431
+bloomington-in,Bloomington,IN,39.167,-86.5343
+columbus-in,Columbus,IN,39.2231,-85.891
+marquette-mi,Marquette,MI,46.5435,-87.3964
+holland-mi,Holland,MI,42.7876,-86.1091
+petoskey-mi,Petoskey,MI,45.3733,-84.9553
+mackinaw-city-mi,Mackinaw City,MI,45.7839,-84.7278
+saugatuck-mi,Saugatuck,MI,42.6549,-86.2041
+yellow-springs-oh,Yellow Springs,OH,39.8045,-83.8925
+athens-oh,Athens,OH,39.3289,-82.1012
+marietta-oh,Marietta,OH,39.4168,-81.4548
+lewisburg-wv,Lewisburg,WV,37.8018,-80.4456
+morgantown-wv,Morgantown,WV,39.6297,-79.9559
+fayetteville-wv,Fayetteville,WV,38.0531,-81.104
+harpers-ferry-wv,Harpers Ferry,WV,39.3234,-77.732
+cumberland-md,Cumberland,MD,39.6526,-78.7624
+annapolis-md,Annapolis,MD,38.9786,-76.4928
+easton-md,Easton,MD,38.7745,-76.0763
+st-michaels-md,St. Michaels,MD,38.7866,-76.2244
+state-college-pa,State College,PA,40.7945,-77.8616
+jim-thorpe-pa,Jim Thorpe,PA,40.8636,-75.7387
+lancaster-pa,Lancaster,PA,40.038,-76.3057
+gettysburg-pa,Gettysburg,PA,39.8309,-77.231
+rehoboth-beach-de,Rehoboth Beach,DE,38.7165,-75.0835
+lewes-de,Lewes,DE,38.7734,-75.138
+wilmington-de,Wilmington,DE,39.7383,-75.5527
+cape-may-nj,Cape May,NJ,38.9334,-74.9214
+princeton-nj,Princeton,NJ,40.3497,-74.6597
+asbury-park-nj,Asbury Park,NJ,40.2204,-74.0121
+ithaca-ny,Ithaca,NY,42.4396,-76.4968
+saratoga-springs-ny,Saratoga Springs,NY,43.0822,-73.7854
+lake-placid-ny,Lake Placid,NY,44.2831,-73.9828
+kingston-ny,Kingston,NY,41.9288,-74.0024
+new-paltz-ny,New Paltz,NY,41.7465,-74.0845
+beacon-ny,Beacon,NY,41.5048,-73.9695
+burlington-vt,Burlington,VT,44.4762,-73.2129
+stowe-vt,Stowe,VT,44.4644,-72.6856
+brattleboro-vt,Brattleboro,VT,42.8508,-72.5573
+montpelier-vt,Montpelier,VT,44.2602,-72.575
+portsmouth-nh,Portsmouth,NH,43.0751,-70.7602
+keene-nh,Keene,NH,42.9336,-72.2784
+concord-nh,Concord,NH,43.2072,-71.5375
+portland-me,Portland,ME,43.6574,-70.2587
+bar-harbor-me,Bar Harbor,ME,44.3876,-68.2043
+brunswick-me,Brunswick,ME,43.9157,-69.9655
+bangor-me,Bangor,ME,44.8016,-68.7713
+provincetown-ma,Provincetown,MA,42.0526,-70.1859
+falmouth-ma,Falmouth,MA,41.5515,-70.6148
+northampton-ma,Northampton,MA,42.3179,-72.6311
+salem-ma,Salem,MA,42.5214,-70.8957
+newport-ri,Newport,RI,41.49,-71.3138
+bristol-ri,Bristol,RI,41.677,-71.2662
+hermann-mo,Hermann,MO,38.7042,-91.4374
+sedalia-mo,Sedalia,MO,38.7098,-93.2296
+branson-mo,Branson,MO,36.6441,-93.2169
+bartlesville-ok,Bartlesville,OK,36.7509,-95.9772
+lafayette-in,Lafayette,IN,40.4191,-86.8919
+kailua-hi,Kailua,HI,21.3936,-157.7438
+kailua-kona-hi,Kailua-Kona,HI,19.6419,-155.9969
+hilo-hi,Hilo,HI,19.7074,-155.0816
+fairbanks-ak,Fairbanks,AK,64.8378,-147.7167
+juneau-ak,Juneau,AK,58.302,-134.4197
+seward-ak,Seward,AK,60.1014,-149.4404
+homer-ak,Homer,AK,59.6454,-151.5446
