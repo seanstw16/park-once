@@ -7,6 +7,7 @@ The app itself is in `docs/`. It is plain HTML, CSS and JavaScript with no build
 - `docs/cities/` holds two files per city: the scored spots and a simple background map.
 - `docs/score.js` is how the "What matters" sliders change a score.
 - `docs/style.css` has every colour at the top.
+- `docs/index.html` tags each style and script with a fingerprint, so browsers never mix old and new files. Run `python3 tools/version.py` last, before every commit that touches `docs/`.
 - `docs/us.js` is the US map. Its scores come from `docs/cities/best.json`: run `python3 tools/best.py` whenever city files change. State lines are the US Census Bureau's, packaged by [us-atlas](https://github.com/topojson/us-atlas).
 - `docs/feedback.js` is the "Have you been here?" ratings and problem reports. Answers go to a Cloud Firestore database, and `firebase/firestore.rules` says what it accepts. The web key in that file is meant to be public.
 - `docs/cities/index.json` is the city list the app searches.
